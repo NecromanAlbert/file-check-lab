@@ -171,24 +171,57 @@ async function prepare(){
 function mute(){if(source){source.stop();source.disconnect();source=null}}
 function pause(){playing=false;cancelAnimationFrame(raf);mute();$('#play').textContent='▶ Play'}
 function block(b){document.querySelectorAll('button,input,select').forEach(el=>el.disabled=b)}
-function tick(){if(!playing)return;seek((performance.now()-begin)/1000/ratio());if(t>=total){pause();if(recording&&rec.state==='recording')rec.stop();return}raf=requestAnimationFrame(tick)}
+let audioStart=null;
+function tick(){
+ if(!playing)return;
+ const elapsed=audioStart===null?(performance.now()-begin)/1000:context.currentTime-audioStart;
+ seek(elapsed/ratio());
+ // Let the last Opus packet finish while holding the last picture.
+ if(t>=total&&(audioStart===null||elapsed>=total*ratio()+.125)){
+  pause();if(recording&&rec.state==='recording')rec.stop();return
+ }
+ raf=requestAnimationFrame(tick)
+}
 async function play(capture=false){
  if(recording)return;
  if(playing&&!capture){pause();return}
  pause();if(t>=total-.01||capture)seek(0);
  try{
-  let sound=$('#voice').value!=='off';
+  let sound=$('#voice').value!=='off';audioStart=null;
+  if(capture){recording=true;block(true);$('#save').hidden=true}
   if(sound)await prepare();
   if(capture){
    let fmt=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));if(!fmt)throw Error('Please record in desktop Chrome or Edge.');
-   let stream=$('#sky').captureStream(30);if(sound)stream.addTrack(streamDest.stream.getAudioTracks()[0]);
+   let stream=$('#sky').captureStream(30);
+   // On a cold renderer, wait for a real canvas frame before starting audio.
+   const probe=document.createElement('video');probe.muted=true;probe.srcObject=stream;
+   try{
+    await new Promise((resolve,reject)=>{
+     const end=setTimeout(()=>reject(Error('Keep this tab visible and try again.')),7500);
+     probe.onloadeddata=()=>{clearTimeout(end);resolve()};
+     probe.play().catch(e=>{clearTimeout(end);reject(e)});seek(0);
+    })
+   }catch(e){stream.getVideoTracks().forEach(track=>track.stop());throw e}
+   finally{probe.srcObject=null}
+   if(sound)stream.addTrack(streamDest.stream.getAudioTracks()[0]);
    let chunks=[];rec=new MediaRecorder(stream,{mimeType:fmt,videoBitsPerSecond:6000000});
    rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
    rec.onstop=()=>{stream.getVideoTracks().forEach(v=>v.stop());recording=false;block(false);if(!chunks.length){$('#status').textContent='Recording empty. Try again in Chrome.';return}
      if(download)URL.revokeObjectURL(download);download=URL.createObjectURL(new Blob(chunks,{type:'video/webm'}));let a=$('#save');a.href=download;a.download='Freefall.webm';a.hidden=false;$('#status').textContent='Recording ready. Check your Downloads folder.';a.click();window.dispatchEvent(new Event('lab-export'))};
-   rec.start();recording=true;block(true);$('#save').hidden=true;$('#status').textContent='Recording in real time. Keep this tab visible.'
+   rec.start();$('#status').textContent='Recording in real time. Keep this tab visible.'
   }
-  if(sound){source=context.createBufferSource();source.buffer=$('#voice').value==='own'?localTrack:buffer;source.connect(context.destination);if(capture)source.connect(streamDest);source.start(0,t*ratio())}
+  if(sound){
+   source=context.createBufferSource();source.buffer=$('#voice').value==='own'?localTrack:buffer;
+   source.connect(context.destination);
+   if(capture){
+    source.connect(streamDest);audioStart=context.currentTime;
+    // A disconnected source supplies no final partial audio block in Chromium.
+    // Keep rendering silence through the packet boundary without touching the clip.
+    const tail=context.createConstantSource();tail.offset.value=0;tail.connect(streamDest);
+    tail.start();tail.stop(audioStart+total*ratio()+.15)
+   }
+   source.start(0,t*ratio())
+  }
   playing=true;$('#play').textContent='Ⅱ Pause';begin=performance.now()-t*1000*ratio();tick()
  }catch(e){pause();recording=false;block(false);$('#status').textContent=e.message}
 }
