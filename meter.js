@@ -13,11 +13,17 @@
   if(query.has('qa')) write('qa',query.get('qa'));
   const test = query.get('qa')||read('qa');
   const q = +(test === 'proof');
-  const tag = videos.includes(query.get('via')) ? query.get('via') : null;
+  const campaigns = 'variant_video github google bing duckduckgo indexnow kipfound directory shopify reddit hn social referral newsletter'.split(' ');
+  const tag = [...videos,...campaigns].includes(query.get('via')) ? query.get('via') : null;
   let source='direct';
   try {
     const ref=new URL(document.referrer);
     source=ref.origin===location.origin ? 'site' : /(^|\.)(youtube\.com|youtu\.be)$/i.test(ref.hostname) ? 'youtube' : 'other';
+    if(source==='other'){
+      const host=ref.hostname.toLowerCase();
+      const providers={google:['google.com','google.co.uk','google.ca','google.com.au','google.co.in','google.de','google.co.jp'],bing:['bing.com'],github:['github.com'],duckduckgo:['duckduckgo.com'],reddit:['reddit.com'],shopify:['shopify.com','shopify.dev'],hn:['news.ycombinator.com'],social:['facebook.com','linkedin.com','t.co','x.com'],directory:['dev.to','alternativeto.net','producthunt.com'],kipfound:['kipfound.com']};
+      source=Object.keys(providers).find(k=>providers[k].some(d=>host===d||host.endsWith('.'+d)))||'other';
+    }
   } catch {}
   if (query.get('stats')==='off') write('off','1');
   const blocked = () => read('off')==='1'||query.get('stats')==='off'||navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'||(test && !q)||(navigator.webdriver && !q);

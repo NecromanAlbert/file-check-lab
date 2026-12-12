@@ -4,7 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self' https://script.google.com/macros/s/AKfycbyX113oPbTw0NQp0nNe88d18OR1PM07YWLOBWpEWwKgbbpRdCzaMmJmWyRMdFOWbd1ShA/exec https://script.googleusercontent.com; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'self'; img-src blob:; base-uri 'none'; form-action 'none'">
-<title>Shopify Variant Image Checker | Compare Two CSV Exports · File Check Lab</title><meta name="description" content="Check missing, shared and changed product images by color and size. Compare two Shopify exports, then download a review list. No store access required.">
+<title>Shopify Variant Image Checker | Find Missing or Shared Photos</title>
+<link rel="canonical" href="https://necromanalbert.github.io/file-check-lab/variants/">
+<meta property="og:type" content="website"><meta property="og:url" content="https://necromanalbert.github.io/file-check-lab/variants/">
+<meta property="og:title" content="Shopify Variant Image Checker | Find Missing or Shared Photos"><meta property="og:description" content="Compare two Shopify product CSVs to find missing variant photos, shared image links across colors and changed assignments. Download a free review list.">
+<meta name="description" content="Compare two Shopify product CSVs to find missing variant photos, shared image links across colors and changed assignments. Download a free review list.">
+<meta property="og:image" content="https://necromanalbert.github.io/file-check-lab/variants/preview.jpg"><meta name="twitter:card" content="summary_large_image">
 <style>
 :root{--ink:#192724;--paper:#f8f7f1;--faint:#e9e9df;--line:#d5d8cd;--green:#075746;--muted:#54625e;--red:#97341e;--gold:#ffca59;--mono:Consolas,monospace}
 *{box-sizing:border-box}
@@ -157,9 +162,16 @@ footer{padding-top:16px;border-top:1px solid var(--line);font-size:14px;color:va
 <p>Compare the flagged SKU with its source photo. In Shopify admin, open Products, select the product and choose the image beside the variant. Save and check the storefront. Export again to verify. The checklist contains all flagged variants, regardless of filters. It omits full URLs. Keep it private and never use it as an import file.</p>
 <p><a href="https://help.shopify.com/en/manual/products/import-export/using-csv" target="_blank" rel="noopener noreferrer">Shopify CSV columns</a> · <a href="https://help.shopify.com/en/manual/products/product-media/add-images-variants" target="_blank" rel="noopener noreferrer">Assign variant images</a></p>
 </details>
-<div data-online-only style="margin:18px 0;padding:16px 18px;border-left:4px solid #11715d;background:#ebf3ed;color:#193c35;text-align:left;font:15px/1.55 system-ui">
+<article style="border-block-start:1px solid #a9bcb4;padding:18px 0;max-width:78ch;line-height:1.58">
+        <h2 style="font:700 24px/1.2 Georgia,serif;letter-spacing:-.4px">Why is Shopify showing the wrong photo for a color?</h2>
+        <p>A product can have the right pictures in its gallery while a particular size points to the wrong one. In the example above, the Coral / S shirt still has its original SKU, but the new file points to the navy photo. Its neighbor, Coral / M, lost the link altogether.</p>
+        <ol style="padding-left:1.5em"><li><b>Export the current products.</b> Open that CSV first. Check missing links and photos shared by different colors.</li>
+        <li><b>Compare with an earlier export.</b> Select your pre-import file to bring back the old assignment for comparison. A filename can change when the picture itself is identical.</li>
+        <li><b>Verify one flagged variant.</b> In Shopify, open the product and select that exact size and color. If its image is correct there but the storefront gallery still mixes colors, check the theme. This tool cannot see the storefront.</li></ol>
+        <p>Download the checklist for review only. Keep a backup of your store export and never import the checklist. <a href="https://help.shopify.com/en/manual/products/import-export/import-products" target="_blank" rel="noopener noreferrer">Shopify’s guide to importing product CSVs</a></p>
+        </article><div data-online-only style="margin:18px 0;padding:16px 18px;border-left:4px solid #11715d;background:#ebf3ed;color:#193c35;text-align:left;font:15px/1.55 system-ui">
         <strong>Checking a Shopify import before it goes live?</strong> Catalog Preflight also checks for duplicate SKUs, blank overwrites and unusual price changes.
-        <div style="margin-top:6px"><a data-fcl-offer href="https://albertyan6.gumroad.com/l/bomlsk?utm_source=file_check_lab&amp;utm_medium=tool&amp;utm_campaign=fcl_variants_01" rel="noopener noreferrer" target="_blank" style="color:#075746;font-weight:700;text-decoration:underline">Our offline CSV audit kit · US$7 once on Gumroad ↗</a></div></div><footer><span>Demo files use fictional products and reserved example URLs. For practice only.</span><nav><button id="demoNow" class="plain">Latest demo CSV ↓</button><button id="demoOld" class="plain">Original demo CSV ↓</button></nav></footer>
+        <div style="margin-top:6px"><a data-fcl-offer href="https://albertyan6.gumroad.com/l/bomlsk?utm_source=file_check_lab&amp;utm_medium=tool&amp;utm_campaign=fcl_variants_01" rel="noopener noreferrer" target="_blank" style="color:#075746;font-weight:700;text-decoration:underline">Our offline CSV audit kit · US$7 once on Gumroad ↗</a></div></div><footer><span>Demo files use fictional products and reserved example URLs. For practice only.</span><nav><a href="./practice-photos.zip" download style="font-size:14px;text-decoration:underline;color:#075746">Download two practice photos ↓</a><button id="demoNow" class="plain">Latest demo CSV ↓</button><button id="demoOld" class="plain">Original demo CSV ↓</button></nav></footer>
 </main>
 <script>
 'use strict';
@@ -517,5 +529,5 @@ start();
     <details><summary style="cursor:pointer">Files stay on this device · Usage counts &amp; opt-out</summary>
     <div style="margin:10px 0">We send the tool, referral category or tutorial code, action counts and a temporary random code to Google Apps Script. No files, names, edits, amounts or full URLs are sent. Google receives normal connection data. This tab starts a new session after 30 minutes of inactivity. We keep daily totals and use a temporary cache to avoid duplicates. Offline kits do not report activity.</div>
     <button data-fcl-stop type="button" style="background:transparent;border:1px solid currentColor;color:inherit;font:inherit;padding:5px 10px">Stop counting in this tab</button></details></div>
-    <script data-online-only data-tool="variants" src="../meter.js?v=1a0b3e93de"></script></body>
+    <script data-online-only data-tool="variants" src="../meter.js?v=4f21c3c862"></script></body>
 </html>
