@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: 'self'; connect-src 'self'; media-src 'self'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'self'; style-src 'unsafe-inline'; img-src data: 'self'; connect-src 'self' https://script.google.com/macros/s/AKfycbyX113oPbTw0NQp0nNe88d18OR1PM07YWLOBWpEWwKgbbpRdCzaMmJmWyRMdFOWbd1ShA/exec https://script.googleusercontent.com; media-src 'self'; object-src 'none'; form-action 'none'; base-uri 'none'">
 <title>Invoice Check Lab | Why a PDF balance can be $350 off</title>
 <meta name="description" content="Two sample invoices look identical. Find the $350 reading-order mistake, watch a two-minute walkthrough, or check an imported balance in your browser.">
 <link rel="icon" href="./favicon.svg">
@@ -263,7 +263,7 @@ function cents(input) {
   return result <= 99999999999 ? result : NaN;
 }
 const position = (a,b) => a[2]-b[2] || a[1]-b[1];
-function runLab(){
+let wasFixed=false;function runLab(){
   const active = samples[file];
   const fields = [...active.fields];
   if(mode==='sorted') fields.sort(position);
@@ -271,7 +271,7 @@ function runLab(){
   const selection = fields.findIndex(field => field[0] === 'Balance due');
   const amount = fields.map(field=>field[0]).join(' ').match(/Balance\s+due\s+(\$[\d,]+\.\d{2})/i)[1];
   const ok = correct===amount;
-  $('lab').classList.toggle('ok',ok);
+  $('lab').classList.toggle('ok',ok);const fixed=ok&&file==='columns'&&mode==='sorted';if(fixed&&!wasFixed){window.dispatchEvent(new CustomEvent('fcl',{detail:'success'}));}wasFixed=fixed;
   $('trace').replaceChildren();
   $('pins').replaceChildren();
   fields.forEach(([label,x,y],i)=>{
@@ -308,7 +308,7 @@ $('next').onclick=()=>{
 $('preview').onclick=()=>$('page').showModal();
 $('closePage').onclick=()=>$('page').close();
 const inputs=['billed','paid','import'].map($);
-function calculate(){
+let resultTimer;function calculate(e){clearTimeout(resultTimer);
   const values=inputs.map(el=>cents(el.value));
   values.forEach((n,i)=>inputs[i].setAttribute('aria-invalid',Number.isNaN(n)));
   const [billed,paid,reported]=values;
@@ -335,7 +335,7 @@ function calculate(){
     reason=dollars(billed)+' − '+dollars(paid)+' = '+dollars(expected)+'. '+(delta?'Check the balance due on the original invoice.':'Confirm the invoice and payment records separately.');
   }
   $('verdict').textContent=verdict;
-  $('reason').textContent=reason;
+  $('reason').textContent=reason;if(e?.isTrusted){window.dispatchEvent(new Event('lab-edit'));if(!missing&&!invalid&&expected>=0)resultTimer=setTimeout(()=>{window.dispatchEvent(new CustomEvent('fcl',{detail:'success'}));},500);}
 }
 function fill(...amounts){
   inputs.forEach((el,i)=>el.value=amounts[i]??'');
@@ -361,4 +361,8 @@ calculate();
 </script>
 <script>(()=>{const get=id=>document.getElementById(id),film=get("film"),lesson=get("lesson");
 get("watch").onclick=()=>{film.showModal();lesson.play().catch(()=>{})};
-get("stopFilm").onclick=()=>film.close();film.onclose=()=>lesson.pause()})();</script><nav data-online-only style="text-align:center;padding:11px 15px;font:600 15px/1.65 system-ui"><a style="color:inherit" href="../">All File Check Lab tools</a></nav></body></html>
+get("stopFilm").onclick=()=>film.close();film.onclose=()=>lesson.pause()})();</script><nav data-online-only style="text-align:center;padding:11px 15px;font:600 15px/1.65 system-ui"><a style="color:inherit" href="../">All File Check Lab tools</a></nav><script data-online-only>(()=>{window.addEventListener('lab-edit',()=>{window.dispatchEvent(new CustomEvent('fcl',{detail:'edited'}));},{once:true});document.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest?.('#kit,#code')){window.dispatchEvent(new CustomEvent('fcl',{detail:'kit'}));}});document.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest?.('#pdfLink,#useGood,#useBad,#tryCalc')){window.dispatchEvent(new CustomEvent('fcl',{detail:'sample'}));}});document.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest?.('#next,[data-file],[data-mode]')){window.dispatchEvent(new Event('lab-edit'));}});})();</script><div data-online-only style="margin:0 auto;padding:12px 14px 20px;max-width:720px;text-align:center;font:14px/1.55 system-ui;overflow-wrap:anywhere;box-sizing:border-box"><div style="margin:0 auto 10px">One-question poll · no purchase &nbsp; <button type="button" data-fcl-vote style="font:600 14px/1.5 system-ui;color:#153b37;background:#e1f7ed;border:1px solid #80bbaa;padding:6px 12px;border-radius:7px">I'd pay for a custom version</button></div>
+    <details><summary style="cursor:pointer">Files stay on this device · Usage counts &amp; opt-out</summary>
+    <div style="margin:10px 0">We send the tool, referral category or tutorial code, action counts and a temporary random code to Google Apps Script. No files, names, edits, amounts or full URLs are sent. Google receives normal connection data. This tab starts a new session after 30 minutes of inactivity. We keep daily totals and use a temporary cache to avoid duplicates. Offline kits do not report activity.</div>
+    <button data-fcl-stop type="button" style="background:transparent;border:1px solid currentColor;color:inherit;font:inherit;padding:5px 10px">Stop counting in this tab</button></details></div>
+    <script data-online-only data-tool="invoice" src="../meter.js?v=a865964255"></script></body></html>

@@ -293,7 +293,7 @@ async function exportVideo(){
   if(saving||panel.open)return;
   const scene={...st,clean:true,numbers:false};
   const fps=30,count=scene.T*fps,frames=[],progress=el('progress'),status=el('exportStatus'),link=el('saveLink');
-  saving=true;cancelled=false;
+  saving=true;cancelled=false;window.dispatchEvent(new CustomEvent('fcl',{detail:'start'}));
   panel.showModal();stopButton.textContent='Cancel';link.hidden=true;progress.hidden=false;progress.max=count;progress.value=0;
   status.textContent='Preparing '+scene.T+' seconds from frame zero…';
   el('loopNote').hidden=scene.mode!==1;
@@ -303,7 +303,7 @@ async function exportVideo(){
     const supported=async()=>!!window.VideoEncoder&&!!window.VideoFrame&&(await VideoEncoder.isConfigSupported(config)).supported;
     if(!await supported())config.codec='vp8';
     if(config.codec==='vp8'&&!await supported()){
-      status.textContent='Video export requires WebCodecs. Try current desktop Chrome or Edge on HTTPS or open the offline file. You can also record Clean view.';progress.hidden=true;return
+      window.dispatchEvent(new CustomEvent('fcl',{detail:'failure'}));status.textContent='Video export requires WebCodecs. Try current desktop Chrome or Edge on HTTPS or open the offline file. You can also record Clean view.';progress.hidden=true;return
     }
     const out=surface(1920,1080),g=out.getContext('2d',{alpha:false});
     encoder=new VideoEncoder({
@@ -337,9 +337,9 @@ async function exportVideo(){
     link.href=URL.createObjectURL(blob);
     link.download='pendulum-'+['wave','equal-steps','one-speed'][scene.mode]+'-'+viewNames[scene.cam].toLowerCase()+'-'+scene.T+'s.webm';
     progress.value=count;status.textContent='Ready · '+scene.T+' s · 1080p · 30 fps · silent WebM';
-    link.hidden=false;link.click();window.dispatchEvent(new Event('lab-export'));
+    link.hidden=false;link.click();window.dispatchEvent(new CustomEvent('fcl',{detail:'success'}));window.dispatchEvent(new CustomEvent('fcl',{detail:'download'}));window.dispatchEvent(new Event('lab-export'));
   }catch(err){
-    progress.hidden=true;status.textContent='Could not finish this video. Try desktop Chrome or Edge, or record Clean view instead.'
+    if(!cancelled){window.dispatchEvent(new CustomEvent('fcl',{detail:'failure'}));}progress.hidden=true;status.textContent='Could not finish this video. Try desktop Chrome or Edge, or record Clean view instead.'
   }finally{
     if(encoder&&encoder.state!=='closed')encoder.close();
     saving=false;stopButton.textContent='Close';last=performance.now();update()
@@ -347,7 +347,7 @@ async function exportVideo(){
 }
 function save(){
   const copy=surface(1920,1080);ui({...st,clean:true});copy.getContext('2d').drawImage(canvas,0,0);ui(st);
-  copy.toBlob(b=>{if(!b)return;const a=document.createElement('a');a.download='pendulum-'+st.t.toFixed(2)+'s.png';a.href=URL.createObjectURL(b);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  copy.toBlob(b=>{if(!b)return;const a=document.createElement('a');a.download='pendulum-'+st.t.toFixed(2)+'s.png';a.href=URL.createObjectURL(b);a.click();window.dispatchEvent(new CustomEvent('fcl',{detail:'download'}));setTimeout(()=>URL.revokeObjectURL(a.href),30000);
     window.dispatchEvent(new Event('lab-export'))},'image/png')
 }
 function apply(id,r){
@@ -391,4 +391,8 @@ document.addEventListener('visibilitychange',()=>last=performance.now());
 window.addEventListener('resize',update);
 window.drawFrame=n=>{st.play=false;st.clean=true;st.t=((n/30)%st.T+st.T)%st.T;update()};
 update();requestAnimationFrame(frame);
-</script><nav data-online-only style="text-align:center;padding:11px 15px;font:600 15px/1.65 system-ui"><a style="color:inherit" href="../">All File Check Lab tools</a> &nbsp; · &nbsp; <a style="color:inherit" href="./project.zip" download>Download project ZIP</a></nav></html>
+</script><nav data-online-only style="text-align:center;padding:11px 15px;font:600 15px/1.65 system-ui"><a style="color:inherit" href="../">All File Check Lab tools</a> &nbsp; · &nbsp; <a style="color:inherit" href="./project.zip" download>Download project ZIP</a></nav><script data-online-only>(()=>{window.addEventListener('lab-edit',()=>{window.dispatchEvent(new CustomEvent('fcl',{detail:'edited'}));},{once:true});document.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest?.('a[download][href$=".zip"]')){window.dispatchEvent(new CustomEvent('fcl',{detail:'kit'}));}});document.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest?.('#saveLink[download][href]')){window.dispatchEvent(new CustomEvent('fcl',{detail:'retry'}));}});})();</script><div data-online-only style="margin:0 auto;padding:12px 14px 20px;max-width:720px;text-align:center;font:14px/1.55 system-ui;overflow-wrap:anywhere;box-sizing:border-box"><div style="margin:0 auto 10px">One-question poll · no purchase &nbsp; <button type="button" data-fcl-vote style="font:600 14px/1.5 system-ui;color:#153b37;background:#e1f7ed;border:1px solid #80bbaa;padding:6px 12px;border-radius:7px">I'd pay for a custom version</button></div>
+    <details><summary style="cursor:pointer">Files stay on this device · Usage counts &amp; opt-out</summary>
+    <div style="margin:10px 0">We send the tool, referral category or tutorial code, action counts and a temporary random code to Google Apps Script. No files, names, edits, amounts or full URLs are sent. Google receives normal connection data. This tab starts a new session after 30 minutes of inactivity. We keep daily totals and use a temporary cache to avoid duplicates. Offline kits do not report activity.</div>
+    <button data-fcl-stop type="button" style="background:transparent;border:1px solid currentColor;color:inherit;font:inherit;padding:5px 10px">Stop counting in this tab</button></details></div>
+    <script data-online-only data-tool="pendulum" src="../meter.js?v=a865964255"></script></html>

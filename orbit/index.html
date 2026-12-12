@@ -148,7 +148,7 @@ $('#music').onchange=async e=>{
 $('#saveProject').onclick=()=>{
   const captions=Array.from(document.querySelectorAll('.shot input'),i=>i.value);
   const url=URL.createObjectURL(new Blob([JSON.stringify({format:'freefall-1',captions,straight,speed,compare,audio:$('#voice').value},null,2)],{type:'application/json'}));
-  const a=document.createElement('a');a.href=url;a.download='Freefall-edits.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
+  const a=document.createElement('a');a.href=url;a.download='Freefall-edits.json';a.click();window.dispatchEvent(new CustomEvent('fcl',{detail:'kit'}));setTimeout(()=>URL.revokeObjectURL(url),30000)
 };
 $('#loadProject').onclick=()=>$('#json').click();
 $('#json').onchange=async e=>{
@@ -182,13 +182,13 @@ function tick(){
  }
  raf=requestAnimationFrame(tick)
 }
-async function play(capture=false){
+async function play(capture=false){let exportFailed=false;const reportFailure=()=>{if(capture&&!exportFailed){exportFailed=true;window.dispatchEvent(new CustomEvent('fcl',{detail:'failure'}));}};
  if(recording)return;
  if(playing&&!capture){pause();return}
  pause();if(t>=total-.01||capture)seek(0);
  try{
   let sound=$('#voice').value!=='off';audioStart=null;
-  if(capture){recording=true;block(true);$('#save').hidden=true}
+  if(capture){recording=true;window.dispatchEvent(new CustomEvent('fcl',{detail:'start'}));block(true);$('#save').hidden=true}
   if(sound)await prepare();
   if(capture){
    let fmt=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));if(!fmt)throw Error('Please record in desktop Chrome or Edge.');
@@ -205,9 +205,9 @@ async function play(capture=false){
    finally{probe.srcObject=null}
    if(sound)stream.addTrack(streamDest.stream.getAudioTracks()[0]);
    let chunks=[];rec=new MediaRecorder(stream,{mimeType:fmt,videoBitsPerSecond:6000000});
-   rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
-   rec.onstop=()=>{stream.getVideoTracks().forEach(v=>v.stop());recording=false;block(false);if(!chunks.length){$('#status').textContent='Recording empty. Try again in Chrome.';return}
-     if(download)URL.revokeObjectURL(download);download=URL.createObjectURL(new Blob(chunks,{type:'video/webm'}));let a=$('#save');a.href=download;a.download='Freefall.webm';a.hidden=false;$('#status').textContent='Recording ready. Check your Downloads folder.';a.click();window.dispatchEvent(new Event('lab-export'))};
+   rec.addEventListener('error',reportFailure,{once:true});rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+   rec.onstop=()=>{stream.getVideoTracks().forEach(v=>v.stop());recording=false;block(false);if(!chunks.length){reportFailure();$('#status').textContent='Recording empty. Try again in Chrome.';return}
+     if(download)URL.revokeObjectURL(download);download=URL.createObjectURL(new Blob(chunks,{type:'video/webm'}));let a=$('#save');a.href=download;a.download='Freefall.webm';a.hidden=false;$('#status').textContent='Recording ready. Check your Downloads folder.';a.click();if(!exportFailed){window.dispatchEvent(new CustomEvent('fcl',{detail:'success'}));window.dispatchEvent(new CustomEvent('fcl',{detail:'download'}));}window.dispatchEvent(new Event('lab-export'))};
    rec.start();$('#status').textContent='Recording in real time. Keep this tab visible.'
   }
   if(sound){
@@ -223,9 +223,13 @@ async function play(capture=false){
    source.start(0,t*ratio())
   }
   playing=true;$('#play').textContent='Ⅱ Pause';begin=performance.now()-t*1000*ratio();tick()
- }catch(e){pause();recording=false;block(false);$('#status').textContent=e.message}
+ }catch(e){pause();recording=false;reportFailure();block(false);$('#status').textContent=e.message}
 }
 $('#voice').onchange=retime;$('#play').onclick=()=>play();$('#record').onclick=()=>play(true);
 document.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!['INPUT','BUTTON','SELECT'].includes(e.target.tagName)){e.preventDefault();play()}});
 retime();
-</script><nav data-online-only style="text-align:center;padding:11px 15px;font:600 15px/1.65 system-ui"><a style="color:inherit" href="../">All File Check Lab tools</a> &nbsp; · &nbsp; <a style="color:inherit" href="./project.zip" download>Download project ZIP</a></nav></body></html>
+</script><nav data-online-only style="text-align:center;padding:11px 15px;font:600 15px/1.65 system-ui"><a style="color:inherit" href="../">All File Check Lab tools</a> &nbsp; · &nbsp; <a style="color:inherit" href="./project.zip" download>Download project ZIP</a></nav><script data-online-only>(()=>{window.addEventListener('lab-edit',()=>{window.dispatchEvent(new CustomEvent('fcl',{detail:'edited'}));},{once:true});document.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest?.('a[download][href$=".zip"]')){window.dispatchEvent(new CustomEvent('fcl',{detail:'kit'}));}});document.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest?.('#save[download][href]')){window.dispatchEvent(new CustomEvent('fcl',{detail:'retry'}));}});document.addEventListener('change',e=>{if(e.isTrusted&&e.target.closest?.('#voice')){window.dispatchEvent(new Event('lab-edit'));}});})();</script><div data-online-only style="margin:0 auto;padding:12px 14px 20px;max-width:720px;text-align:center;font:14px/1.55 system-ui;overflow-wrap:anywhere;box-sizing:border-box"><div style="margin:0 auto 10px">One-question poll · no purchase &nbsp; <button type="button" data-fcl-vote style="font:600 14px/1.5 system-ui;color:#153b37;background:#e1f7ed;border:1px solid #80bbaa;padding:6px 12px;border-radius:7px">I'd pay for a custom version</button></div>
+    <details><summary style="cursor:pointer">Files stay on this device · Usage counts &amp; opt-out</summary>
+    <div style="margin:10px 0">We send the tool, referral category or tutorial code, action counts and a temporary random code to Google Apps Script. No files, names, edits, amounts or full URLs are sent. Google receives normal connection data. This tab starts a new session after 30 minutes of inactivity. We keep daily totals and use a temporary cache to avoid duplicates. Offline kits do not report activity.</div>
+    <button data-fcl-stop type="button" style="background:transparent;border:1px solid currentColor;color:inherit;font:inherit;padding:5px 10px">Stop counting in this tab</button></details></div>
+    <script data-online-only data-tool="orbit" src="../meter.js?v=a865964255"></script></body></html>

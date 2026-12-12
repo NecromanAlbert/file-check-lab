@@ -318,7 +318,7 @@ function download(blob,name){
  const link=document.createElement('a');const u=URL.createObjectURL(blob);
  link.href=u;link.download=name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
 }
-function saveProject(){download(new Blob([snapshot()],{type:'application/json'}),'pose-hop.json');message('Editable project saved to your downloads.')}
+function saveProject(){download(new Blob([snapshot()],{type:'application/json'}),'pose-hop.json');window.dispatchEvent(new CustomEvent('fcl',{detail:'kit'}));message('Editable project saved to your downloads.')}
 function valid(d){
  const validColor=v=>v===undefined||typeof v==='string'&&/^#[a-fA-F0-9]{6}$/.test(v);
  return d&&d.version===1&&validColor(d.background)&&validColor(d.ballFill)&&ballModes.includes(d.mode)&&Array.isArray(d.keys)&&d.keys.length>0&&d.keys.length<=601&&d.keys[0].t===0&&d.keys.every((q,i)=>q&&Number.isFinite(q.t)&&q.t>=0&&q.t<=6&&(!i||q.t-d.keys[i-1].t>.004)&&Number.isFinite(q.x)&&q.x>=12&&q.x<=88&&Number.isFinite(q.h)&&q.h>=0&&q.h<=240&&poseNames.includes(q.p)&&eases.includes(q.e)&&typeof q.s==='string'&&q.s.length<=36)
@@ -334,9 +334,9 @@ upload.onchange=async()=>{
 };
 async function exportVideo(){
  if(recording)return;
- if(!window.MediaRecorder||!app.captureStream)return message('WebM recording unavailable. Try desktop Chrome or Edge.');
+ window.dispatchEvent(new CustomEvent('fcl',{detail:'start'}));let reported=false;const reportFailure=()=>{if(!reported){reported=true;window.dispatchEvent(new CustomEvent('fcl',{detail:'failure'}));}};if(!window.MediaRecorder||!app.captureStream)return reportFailure(),message('WebM recording unavailable. Try desktop Chrome or Edge.');
  const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(s=>MediaRecorder.isTypeSupported(s));
- if(!mime)return message('WebM not supported. Try desktop Chrome or Edge.');
+ if(!mime)return reportFailure(),message('WebM not supported. Try desktop Chrome or Edge.');
  const c=document.createElement('canvas');c.width=1280;c.height=720;
  let stream,rec,blocks=[],fail=false;
  function done(){if(stream)stream.getTracks().forEach(q=>q.stop());recording=false;ui(screen)}
@@ -344,12 +344,12 @@ async function exportVideo(){
   const g=c.getContext('2d',{alpha:false});game(g,0);stream=c.captureStream(30);
   rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000});
   rec.ondataavailable=e=>{if(e.data.size)blocks.push(e.data)};
-  rec.onerror=()=>{fail=true;done();message('Recording interrupted. Retry in a foreground tab.')};
+  rec.onerror=()=>{fail=true;reportFailure();done();message('Recording interrupted. Retry in a foreground tab.')};
   rec.onstop=()=>{
    done();
    if(!fail&&blocks.length){
-    const b=new Blob(blocks,{type:'video/webm'});download(b,'pose-hop.webm');window.dispatchEvent(new Event('lab-export'));message('Video ready · Silent WebM downloaded.');
-   }else message('Recording interrupted. Keep this tab in front and try again.')
+    const b=new Blob(blocks,{type:'video/webm'});download(b,'pose-hop.webm');window.dispatchEvent(new CustomEvent('fcl',{detail:'success'}));window.dispatchEvent(new CustomEvent('fcl',{detail:'download'}));window.dispatchEvent(new Event('lab-export'));message('Video ready · Silent WebM downloaded.');
+   }else reportFailure(),message('Recording interrupted. Keep this tab in front and try again.')
   };
   playing=false;t=0;recording=true;rec.start();let base=performance.now();
   let last=-1;
@@ -362,11 +362,15 @@ async function exportVideo(){
    if(t<L)requestAnimationFrame(render);else rec.stop()
   }
   requestAnimationFrame(render)
- }catch(err){done();message('Video recorder failed. Try a current desktop Chrome or Edge browser.')}
+ }catch(err){done();reportFailure();message('Video recorder failed. Try a current desktop Chrome or Edge browser.')}
 }
 $('guide').onclick=e=>{e.preventDefault();$('help').showModal()};
-$('offline').onclick=e=>{e.preventDefault();const doc=document.documentElement.cloneNode(true);doc.querySelectorAll('[data-online-only]').forEach(n=>n.remove());doc.querySelector('#words').removeAttribute('style');doc.querySelector('#help').removeAttribute('open');download(new Blob(['<!doctype html>\n'+doc.outerHTML],{type:'text/html;charset=utf-8'}),'Pose-Hop.html')};
+$('offline').onclick=e=>{e.preventDefault();const doc=document.documentElement.cloneNode(true);doc.querySelectorAll('[data-online-only]').forEach(n=>n.remove());doc.querySelector('#words').removeAttribute('style');doc.querySelector('#help').removeAttribute('open');download(new Blob(['<!doctype html>\n'+doc.outerHTML],{type:'text/html;charset=utf-8'}),'Pose-Hop.html');window.dispatchEvent(new CustomEvent('fcl',{detail:'kit'}));};
 ui(screen);setInterval(()=>{if(toast&&performance.now()>toastUntil&&!playing&&!recording){toast='';ui(screen)}},300);
 </script>
-<nav data-online-only style="text-align:center;padding:11px 15px;font:600 15px/1.65 system-ui"><a style="color:inherit" href="../">All File Check Lab tools</a> &nbsp; · &nbsp; <a style="color:inherit" href="./project.zip" download>Download project ZIP</a></nav></body>
+<nav data-online-only style="text-align:center;padding:11px 15px;font:600 15px/1.65 system-ui"><a style="color:inherit" href="../">All File Check Lab tools</a> &nbsp; · &nbsp; <a style="color:inherit" href="./project.zip" download>Download project ZIP</a></nav><script data-online-only>(()=>{window.addEventListener('lab-edit',()=>{window.dispatchEvent(new CustomEvent('fcl',{detail:'edited'}));},{once:true});document.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest?.('a[download][href$=".zip"]')){window.dispatchEvent(new CustomEvent('fcl',{detail:'kit'}));}});})();</script><div data-online-only style="margin:0 auto;padding:12px 14px 20px;max-width:720px;text-align:center;font:14px/1.55 system-ui;overflow-wrap:anywhere;box-sizing:border-box"><div style="margin:0 auto 10px">One-question poll · no purchase &nbsp; <button type="button" data-fcl-vote style="font:600 14px/1.5 system-ui;color:#153b37;background:#e1f7ed;border:1px solid #80bbaa;padding:6px 12px;border-radius:7px">I'd pay for a custom version</button></div>
+    <details><summary style="cursor:pointer">Files stay on this device · Usage counts &amp; opt-out</summary>
+    <div style="margin:10px 0">We send the tool, referral category or tutorial code, action counts and a temporary random code to Google Apps Script. No files, names, edits, amounts or full URLs are sent. Google receives normal connection data. This tab starts a new session after 30 minutes of inactivity. We keep daily totals and use a temporary cache to avoid duplicates. Offline kits do not report activity.</div>
+    <button data-fcl-stop type="button" style="background:transparent;border:1px solid currentColor;color:inherit;font:inherit;padding:5px 10px">Stop counting in this tab</button></details></div>
+    <script data-online-only data-tool="stick" src="../meter.js?v=a865964255"></script></body>
 </html>

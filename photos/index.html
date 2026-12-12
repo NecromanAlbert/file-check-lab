@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'self'; img-src blob: data:; connect-src 'self' https://script.google.com/macros/s/AKfycbyX113oPbTw0NQp0nNe88d18OR1PM07YWLOBWpEWwKgbbpRdCzaMmJmWyRMdFOWbd1ShA/exec https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Find Exact Duplicate Photos | File Check Lab</title>
 <meta name="description" content="Compare photos on your device, even if the filenames changed. Try a puzzle with three lake scenes. No account, photo uploads or deletion.">
@@ -255,7 +255,7 @@ function prepare(files,demo=false) {
  if(files.length&&!filtered.length){warn("No supported, nonempty photos found. Choose image files, not a folder.");return}
  const delta=files.length-filtered.length;
  warn(delta?String(delta)+" empty or unsupported item(s) skipped.":'');
- ++token;sample=demo;reportText="";assertion=null;
+ ++token;sample=demo;reportText="";assertion=null;if(!demo&&filtered.length){window.dispatchEvent(new Event('lab-edit'));}
  $('viewer').close();$('large').removeAttribute('src');$('help').open=false;
  list.forEach(item=>URL.revokeObjectURL(item.url));
  list=filtered.map(file=>({file,url:URL.createObjectURL(file)}));
@@ -289,7 +289,7 @@ async function identical(a,b,task){
 }
 async function compare(){
  if(list.length<2||$('check').disabled)return;
- const task=++token;
+ const task=++token;if(!sample){window.dispatchEvent(new CustomEvent('fcl',{detail:'start'}));}
  $('check').disabled=true;
  $('headline').textContent="Comparing files…";
  const groups=new Map();
@@ -317,18 +317,18 @@ async function compare(){
   $('headline').textContent=copies?copies+' extra '+(copies===1?'copy':'copies')+'  ·  '+size(potential)+' potential savings':'No exact copies found';
   $('explain').textContent=copies?'Estimate if you keep one file per group. Nothing has been deleted.':'Different bytes can still look identical. Edits or metadata may have changed.';
   reportText=['FILE CHECK LAB    /    EXACT PHOTO CHECK',sample?'Sample files':'Selected files',list.length+' files    ·    '+copies+' extra copies',exact(potential)+' of potential savings if you keep one per group.',"No files changed. Verify backups before removing photos.",'',...list.map((v,i)=>[letter(i),v.status,exact(v.file.size),v.file.name.replace(/[\r\n\t]/g,' ')].join("    |    "))].join('\r\n');
-  $('report').hidden=$('back').hidden=false;$('check').hidden=true;paint();
+  $('report').hidden=$('back').hidden=false;$('check').hidden=true;paint();if(sample){window.dispatchEvent(new CustomEvent('fcl',{detail:'sample'}));}else{window.dispatchEvent(new CustomEvent('fcl',{detail:'success'}));}
   window.dispatchEvent(new Event(sample?'lab-sample':'lab-result'))
  }catch(e){
   if(task!==token)return;
-  $('headline').textContent='Check incomplete';$('explain').textContent='A file could not be read. Choose your photos again.';
+  if(!sample){window.dispatchEvent(new CustomEvent('fcl',{detail:'failure'}));}$('headline').textContent='Check incomplete';$('explain').textContent='A file could not be read. Choose your photos again.';
   $('check').disabled=false
  }
 }
 $('back').onclick=()=>prepare(list.map(v=>v.file),sample);
 $('report').onclick=()=>{
  const a=document.createElement('a');a.download="Photo check.txt";a.href=URL.createObjectURL(new Blob([reportText],{type:'text/plain;charset=utf-8'}));
- a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);window.dispatchEvent(new CustomEvent('fcl',{detail:'download'}));
 };
 $('check').onclick=compare;
 $('choose').onclick=$('emptyChoose').onclick=()=>$('picker').click();
@@ -340,5 +340,9 @@ window.addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classL
 window.addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('drag');if(e.dataTransfer.files.length)prepare(Array.from(e.dataTransfer.files))});
 demo();
 </script>
-<nav data-online-only style="text-align:center;padding:11px 15px;font:600 15px/1.65 system-ui"><a style="color:inherit" href="../">All File Check Lab tools</a></nav></body>
+<nav data-online-only style="text-align:center;padding:11px 15px;font:600 15px/1.65 system-ui"><a style="color:inherit" href="../">All File Check Lab tools</a></nav><script data-online-only>(()=>{window.addEventListener('lab-edit',()=>{window.dispatchEvent(new CustomEvent('fcl',{detail:'edited'}));},{once:true});document.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest?.('a[download][href$="photo-examples.zip"]')){window.dispatchEvent(new CustomEvent('fcl',{detail:'sample'}));}});})();</script><div data-online-only style="margin:0 auto;padding:12px 14px 20px;max-width:720px;text-align:center;font:14px/1.55 system-ui;overflow-wrap:anywhere;box-sizing:border-box"><div style="margin:0 auto 10px">One-question poll · no purchase &nbsp; <button type="button" data-fcl-vote style="font:600 14px/1.5 system-ui;color:#153b37;background:#e1f7ed;border:1px solid #80bbaa;padding:6px 12px;border-radius:7px">I'd pay for a custom version</button></div>
+    <details><summary style="cursor:pointer">Files stay on this device · Usage counts &amp; opt-out</summary>
+    <div style="margin:10px 0">We send the tool, referral category or tutorial code, action counts and a temporary random code to Google Apps Script. No files, names, edits, amounts or full URLs are sent. Google receives normal connection data. This tab starts a new session after 30 minutes of inactivity. We keep daily totals and use a temporary cache to avoid duplicates. Offline kits do not report activity.</div>
+    <button data-fcl-stop type="button" style="background:transparent;border:1px solid currentColor;color:inherit;font:inherit;padding:5px 10px">Stop counting in this tab</button></details></div>
+    <script data-online-only data-tool="photos" src="../meter.js?v=a865964255"></script></body>
 </html>

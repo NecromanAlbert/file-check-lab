@@ -1,0 +1,70 @@
+// File Check Lab. Never send captions, file information, order data or URLs.
+(() => {
+  'use strict';
+  if (location.origin !== 'https://necromanalbert.github.io' || !location.pathname.startsWith('/file-check-lab/')) return;
+  const page = document.currentScript.dataset.tool;
+  const dst = 'https://script.google.com/macros/s/AKfycbyX113oPbTw0NQp0nNe88d18OR1PM07YWLOBWpEWwKgbbpRdCzaMmJmWyRMdFOWbd1ShA/exec';
+  const fields = ['visit','edited','start','success','download','retry','failure','kit','sample','interest','landing'];
+  const videos = 'uxuEEzX7pug Pow9_wZ19MU gKotAiw2Aj4 pMrmeJUMtWw 2gOFmA5NpTw RWEchCI11EA a7tF3M7aXy4 pk0-e2OZaYM'.split(' ');
+  const prefix = 'fcl-v1-';
+  const read = k => { try { return sessionStorage.getItem(prefix+k); } catch { return null; } };
+  const write = (k,v) => { try { sessionStorage.setItem(prefix+k,v); } catch {} };
+  const query = new URLSearchParams(location.search);
+  if(query.has('qa')) write('qa',query.get('qa'));
+  const test = query.get('qa')||read('qa');
+  const q = +(test === 'proof');
+  const tag = videos.includes(query.get('via')) ? query.get('via') : null;
+  let source='direct';
+  try {
+    const ref=new URL(document.referrer);
+    source=ref.origin===location.origin ? 'site' : /(^|\.)(youtube\.com|youtu\.be)$/i.test(ref.hostname) ? 'youtube' : 'other';
+  } catch {}
+  if (query.get('stats')==='off') write('off','1');
+  const blocked = () => read('off')==='1'||query.get('stats')==='off'||navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'||(test && !q)||(navigator.webdriver && !q);
+  const button = document.querySelector('[data-fcl-stop]');
+  const vote = document.querySelector('[data-fcl-vote]');
+  let stopped=!!blocked(),timer=0, pending=null;
+  function stop(){
+    stopped=true; clearTimeout(timer); pending=null;
+    if(button){button.disabled=true;button.textContent='Counts off for this tab';}
+    if(vote)vote.parentNode.hidden=true;
+  }
+  if(button)button.onclick=()=>{write('off','1');stop()};
+  if(stopped){stop();return;}
+  function id(){return Array.from(crypto.getRandomValues(new Uint8Array(12)),n=>n.toString(16).padStart(2,'0')).join('')}
+  let state;
+  try {state=JSON.parse(read('session'));}catch{}
+  const date=()=>new Date(Date.now()+28800000).toISOString().slice(0,10);
+  function touch(){
+    const now=Date.now();
+    if(!state || state.day!==date() || now-state.at>=1800000 || state.q!==q || (tag && state.s!==tag)){
+      state={day:date(),q,at:now,s:tag||source,entry:page,items:{}};
+    }
+    if(!state.items[page])state.items[page]={t:id(),a:[1,0,0,0,0,0,0,0,0,0,+(state.entry===page)]};
+    state.at=now;return state.items[page];
+  }
+  function flush(){
+    clearTimeout(timer);timer=0;
+    if(!pending||stopped||blocked())return;
+    const body=pending;pending=null;
+    const send=()=>fetch(dst,{method:'POST',mode:'no-cors',credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,body});
+    send().catch(()=>{if(!stopped&&!blocked())setTimeout(()=>{if(!stopped&&!blocked())send().catch(()=>{});},1200)});
+  }
+  function count(label){
+    if(stopped||blocked())return;
+    const i=fields.indexOf(label);
+    if(i<0||i===10)return;
+    const {t,a}=touch();
+    if(i>0)a[i]=Math.min([1,9].includes(i)?1:99,a[i]+1);
+    write('session',JSON.stringify(state));
+    pending=JSON.stringify({p:page,s:state.s,q,t,a});
+    if(!timer)timer=setTimeout(flush,120);
+  }
+  function voted(){vote.textContent='Thanks for the feedback';vote.disabled=true}
+  if(vote)vote.onclick=e=>{if(e.isTrusted){count('interest');voted()}};
+  addEventListener('fcl',e=>count(e.detail));
+  addEventListener('pagehide',flush);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
+  function enter(){count('visit');if(vote&&state?.items[page]?.a[9])voted()}
+  if(document.prerendering)document.addEventListener('prerenderingchange',enter,{once:true});else enter();
+})();

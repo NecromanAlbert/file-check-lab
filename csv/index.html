@@ -137,7 +137,7 @@ async function add(files,sample=false){
         const parsed=parse(text);
         if(n+parsed.rows.length>50000||cells+parsed.cells>250000)throw Error('Batch exceeds 50,000 records or 250,000 cells. Split the batch.');
         n+=parsed.rows.length;cells+=parsed.cells;
-        Object.assign(f,parsed,{text});
+        Object.assign(f,parsed,{text});if(!sample){window.dispatchEvent(new Event('lab-edit'));}
       }catch(e){f.error=e.message}
       batch.push(f);
     }
@@ -175,9 +175,9 @@ function download(text,name){
 }
 function csvCell(s){return /[",\r\n]/.test(s)?'"'+s.replaceAll('"','""')+'"':s}
 function exportMerged(){
- if(busy||$('download').disabled||!cache)return;
+ if(busy||$('download').disabled||!cache)return;window.dispatchEvent(new CustomEvent('fcl',{detail:'start'}));try{
  const text=[cache.base,...cache.data.map(r=>r.values)].map(r=>r.map(csvCell).join(',')).join('\r\n')+'\r\n';
- download(text,'merged.csv');window.dispatchEvent(new Event('lab-download'));
+ download(text,'merged.csv');}catch(err){window.dispatchEvent(new CustomEvent('fcl',{detail:'failure'}));throw err;}window.dispatchEvent(new CustomEvent('fcl',{detail:'success'}));window.dispatchEvent(new CustomEvent('fcl',{detail:'download'}));window.dispatchEvent(new Event('lab-download'));
  note('Download requested for merged.csv · '+cache.data.length+' data rows plus one header.');
 }
 function pick(i){source=i;page=0;note('');render();if(innerWidth<=760)$('head').scrollIntoView({block:'start'})}
@@ -243,7 +243,7 @@ function merged(box){
    const issue=repeats+(repeats===1?' repeated header':' repeated headers');
    const message=ready?(choice==='skip'?issue+' excluded.':issue+' kept.'):(issue+' found. Review '+batch.find(f=>f.repeated.length).name+' before downloading.');
    n.append(make('b',message));const actions=make('div','','actions');
-   function decide(action){choice=action;page=0;cache=null;ack=false;emitted=false;render()}
+   function decide(action){window.dispatchEvent(new Event('lab-edit'));choice=action;page=0;cache=null;ack=false;emitted=false;render()}
    if(!choice)actions.append(button(repeats===1?'Exclude repeated header':'Exclude repeated headers',()=>decide('skip')),button('Keep all rows',()=>decide('keep')));
    else actions.append(button('Change',()=>decide('')));
    n.append(actions);box.append(n);
@@ -289,4 +289,8 @@ $('files').onchange=e=>{const files=Array.from(e.target.files);e.target.value=''
 for(const k of ['dragover','drop'])window.addEventListener(k,e=>{e.preventDefault();if(k==='drop'){$('drop').classList.remove('pop');add(Array.from(e.dataTransfer.files))}});
 $('drop').ondragover=()=>$('drop').classList.add('pop');$('drop').ondragleave=()=>$('drop').classList.remove('pop');
 render();
-</script><nav data-online-only style="text-align:center;padding:11px 15px;font:600 15px/1.65 system-ui"><a style="color:inherit" href="../">All File Check Lab tools</a></nav></body></html>
+</script><nav data-online-only style="text-align:center;padding:11px 15px;font:600 15px/1.65 system-ui"><a style="color:inherit" href="../">All File Check Lab tools</a></nav><script data-online-only>(()=>{window.addEventListener('lab-edit',()=>{window.dispatchEvent(new CustomEvent('fcl',{detail:'edited'}));},{once:true});document.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest?.('#sample')){window.dispatchEvent(new CustomEvent('fcl',{detail:'sample'}));}});})();</script><div data-online-only style="margin:0 auto;padding:12px 14px 20px;max-width:720px;text-align:center;font:14px/1.55 system-ui;overflow-wrap:anywhere;box-sizing:border-box"><div style="margin:0 auto 10px">One-question poll · no purchase &nbsp; <button type="button" data-fcl-vote style="font:600 14px/1.5 system-ui;color:#153b37;background:#e1f7ed;border:1px solid #80bbaa;padding:6px 12px;border-radius:7px">I'd pay for a custom version</button></div>
+    <details><summary style="cursor:pointer">Files stay on this device · Usage counts &amp; opt-out</summary>
+    <div style="margin:10px 0">We send the tool, referral category or tutorial code, action counts and a temporary random code to Google Apps Script. No files, names, edits, amounts or full URLs are sent. Google receives normal connection data. This tab starts a new session after 30 minutes of inactivity. We keep daily totals and use a temporary cache to avoid duplicates. Offline kits do not report activity.</div>
+    <button data-fcl-stop type="button" style="background:transparent;border:1px solid currentColor;color:inherit;font:inherit;padding:5px 10px">Stop counting in this tab</button></details></div>
+    <script data-online-only data-tool="csv" src="../meter.js?v=a865964255"></script></body></html>

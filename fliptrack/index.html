@@ -168,18 +168,18 @@ function refresh(){
   button($('strip'),s.id,()=>jump(i));
   const node=document.createElement('div');node.className='shot';node.innerHTML='<div class="row"><button class="jump"><span class="number">0'+(i+1)+'</span> '+s.id+'</button><div class="fill"></div></div><input type="text" maxlength="34">';
   node.querySelector('.jump').onclick=()=>jump(i);
-  for(const d of [-1,1]){const j=i+d,b=button(node.firstChild,d<0?'↑':'↓',()=>{[order[i],order[j]]=[order[j],order[i]];refresh();jump(j)});
+  for(const d of [-1,1]){const j=i+d,b=button(node.firstChild,d<0?'↑':'↓',()=>{[order[i],order[j]]=[order[j],order[i]];refresh();jump(j);window.dispatchEvent(new Event('lab-edit'));});
    b.disabled=j<0||j>3;b.setAttribute('aria-label','Move '+s.id+(d<0?' earlier':' later'))}
-  const field=node.querySelector('input');field.value=s.caption;field.setAttribute('aria-label',s.id+' caption');field.oninput=()=>{s.caption=field.value;jump(i)};$('shots').append(node)
+  const field=node.querySelector('input');field.value=s.caption;field.setAttribute('aria-label',s.id+' caption');field.oninput=()=>{s.caption=field.value;window.dispatchEvent(new Event('lab-edit'));jump(i)};$('shots').append(node)
  });
  for(const b of $('colors').querySelectorAll('button'))b.setAttribute('aria-pressed',b.title===scarf)
 }
-for(const [name,color] of Object.entries(colors)){const b=button($('colors'),'',()=>{scarf=name;refresh();seek(pos)});b.title=name;b.style.background=color;b.setAttribute('aria-label',name)}
+for(const [name,color] of Object.entries(colors)){const b=button($('colors'),'',()=>{scarf=name;window.dispatchEvent(new Event('lab-edit'));refresh();seek(pos)});b.title=name;b.style.background=color;b.setAttribute('aria-label',name)}
 function useDemo(){pause();order=initial();scarf='Cobalt';refresh();seek(0)}
 $('reset').onclick=useDemo;
-$('project').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({order,scarf})],{type:'application/json'}));a.download='Fliptrack.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+$('project').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({order,scarf})],{type:'application/json'}));a.download='Fliptrack.json';a.click();window.dispatchEvent(new CustomEvent('fcl',{detail:'kit'}));setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 $('open').onclick=()=>$('load').click();
-$('load').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>4000)throw Error();const o=JSON.parse(await f.text());if(!Object.keys(colors).includes(o.scarf)||!Array.isArray(o.order)||o.order.length!==4||!initial().every(s=>o.order.some(k=>k.id===s.id&&typeof k.caption==='string'&&k.caption.length<=34)))throw Error();pause();scarf=o.scarf;order=o.order.map(({id,caption})=>({id,caption}));refresh();seek(0);$('info').textContent='Project loaded.'}catch{$('info').textContent='Choose a valid Fliptrack project.'}finally{e.target.value=''}};
+$('load').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>4000)throw Error();const o=JSON.parse(await f.text());if(!Object.keys(colors).includes(o.scarf)||!Array.isArray(o.order)||o.order.length!==4||!initial().every(s=>o.order.some(k=>k.id===s.id&&typeof k.caption==='string'&&k.caption.length<=34)))throw Error();pause();scarf=o.scarf;order=o.order.map(({id,caption})=>({id,caption}));refresh();seek(0);$('info').textContent='Project loaded.';window.dispatchEvent(new Event('lab-edit'));}catch{$('info').textContent='Choose a valid Fliptrack project.'}finally{e.target.value=''}};
 // Single, silent, constant-rate AVC track. The encoder returns AVCC payloads.
 // Build a leading moov atom so playback does not have to wait for the file tail.
 function movie(frames,config){
@@ -213,7 +213,7 @@ const sheet=$('progress');
 $('cancel').onclick=()=>{if(busy){cancelled=true;$('message').textContent='Stopping…'}else sheet.close()};
 sheet.oncancel=e=>{if(busy){e.preventDefault();cancelled=true}};
 $('save').onclick=async()=>{
- if(busy)return;pause();busy=true;cancelled=false;
+ if(busy)return;pause();busy=true;cancelled=false;window.dispatchEvent(new CustomEvent('fcl',{detail:'start'}));
  $('result').textContent='Making your film';$('message').textContent='Keep this tab open while the frames render.';
  $('meter').value=0;$('meter').hidden=false;$('retry').hidden=true;$('cancel').textContent='Cancel';sheet.showModal();
  const n=duration*30,frames=[];let encoder,description,fail;
@@ -245,14 +245,18 @@ $('save').onclick=async()=>{
   const file=movie(frames,description);
   if(previousUrl)URL.revokeObjectURL(previousUrl);previousUrl=URL.createObjectURL(file);
   const a=$('retry');a.href=previousUrl;a.download='Fliptrack-'+stage.width+'x'+stage.height+'-'+duration+'s.mp4';a.hidden=false;
-  $('result').textContent='Your film is ready';$('message').textContent=duration+' seconds · '+stage.width+' × '+stage.height+' · '+(file.size/1000000).toFixed(1)+' MB. Check your downloads.';a.click();
+  $('result').textContent='Your film is ready';$('message').textContent=duration+' seconds · '+stage.width+' × '+stage.height+' · '+(file.size/1000000).toFixed(1)+' MB. Check your downloads.';a.click();window.dispatchEvent(new CustomEvent('fcl',{detail:'success'}));window.dispatchEvent(new CustomEvent('fcl',{detail:'download'}));
  }catch(e){
   if(cancelled){sheet.close();return}
-  $('result').textContent='Could not export';$('message').textContent=e.message||'Try a current desktop Chrome or Edge browser.'
+  window.dispatchEvent(new CustomEvent('fcl',{detail:'failure'}));$('result').textContent='Could not export';$('message').textContent=e.message||'Try a current desktop Chrome or Edge browser.'
  }finally{
   if(encoder&&encoder.state!=='closed')encoder.close();busy=false;$('meter').hidden=true;$('cancel').textContent='Close';seek(pos)
  }
 };
 useDemo();
 </script>
-<nav data-online-only style="text-align:center;padding:11px 15px;font:600 15px/1.65 system-ui"><a style="color:inherit" href="../">All File Check Lab tools</a> &nbsp; · &nbsp; <a style="color:inherit" href="./project.zip" download>Download project ZIP</a> &nbsp; · &nbsp; <a style="color:inherit" href="./Monday.json" download>Download the Monday example</a></nav></body></html>
+<nav data-online-only style="text-align:center;padding:11px 15px;font:600 15px/1.65 system-ui"><a style="color:inherit" href="../">All File Check Lab tools</a> &nbsp; · &nbsp; <a style="color:inherit" href="./project.zip" download>Download project ZIP</a> &nbsp; · &nbsp; <a style="color:inherit" href="./Monday.json" download>Download the Monday example</a></nav><script data-online-only>(()=>{window.addEventListener('lab-edit',()=>{window.dispatchEvent(new CustomEvent('fcl',{detail:'edited'}));},{once:true});document.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest?.('a[download][href$=".zip"]')){window.dispatchEvent(new CustomEvent('fcl',{detail:'kit'}));}});document.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest?.('#retry[download][href]')){window.dispatchEvent(new CustomEvent('fcl',{detail:'retry'}));}});document.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest?.('a[download][href$="Monday.json"]')){window.dispatchEvent(new CustomEvent('fcl',{detail:'sample'}));}});})();</script><div data-online-only style="margin:0 auto;padding:12px 14px 20px;max-width:720px;text-align:center;font:14px/1.55 system-ui;overflow-wrap:anywhere;box-sizing:border-box"><div style="margin:0 auto 10px">One-question poll · no purchase &nbsp; <button type="button" data-fcl-vote style="font:600 14px/1.5 system-ui;color:#153b37;background:#e1f7ed;border:1px solid #80bbaa;padding:6px 12px;border-radius:7px">I'd pay for a custom version</button></div>
+    <details><summary style="cursor:pointer">Files stay on this device · Usage counts &amp; opt-out</summary>
+    <div style="margin:10px 0">We send the tool, referral category or tutorial code, action counts and a temporary random code to Google Apps Script. No files, names, edits, amounts or full URLs are sent. Google receives normal connection data. This tab starts a new session after 30 minutes of inactivity. We keep daily totals and use a temporary cache to avoid duplicates. Offline kits do not report activity.</div>
+    <button data-fcl-stop type="button" style="background:transparent;border:1px solid currentColor;color:inherit;font:inherit;padding:5px 10px">Stop counting in this tab</button></details></div>
+    <script data-online-only data-tool="fliptrack" src="../meter.js?v=a865964255"></script></body></html>
