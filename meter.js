@@ -4,7 +4,7 @@
   if (location.origin !== 'https://necromanalbert.github.io' || !location.pathname.startsWith('/file-check-lab/')) return;
   const page = document.currentScript.dataset.tool;
   const dst = 'https://script.google.com/macros/s/AKfycbyX113oPbTw0NQp0nNe88d18OR1PM07YWLOBWpEWwKgbbpRdCzaMmJmWyRMdFOWbd1ShA/exec';
-  const fields = ['visit','edited','start','success','download','retry','failure','kit','sample','interest','landing','engaged','postResultVote'];
+  const fields = ['visit','edited','start','success','download','retry','failure','kit','sample','interest','landing','engaged','postResultVote','offer','postResultOffer'];
   const videos = 'uxuEEzX7pug Pow9_wZ19MU gKotAiw2Aj4 pMrmeJUMtWw 2gOFmA5NpTw RWEchCI11EA a7tF3M7aXy4 pk0-e2OZaYM'.split(' ');
   const prefix = 'fcl-v1-';
   const read = k => { try { return sessionStorage.getItem(prefix+k); } catch { return null; } };
@@ -41,7 +41,7 @@
       state={day:date(),q,at:now,s:tag||source,entry:page,items:{}};
     }
     if(!state.items[page])state.items[page]={t:id(),a:[1,0,0,0,0,0,0,0,0,0,+(state.entry===page)]};
-    if(state.items[page].a.length===11)state.items[page].a.push(0,0);
+    while(state.items[page].a.length<15)state.items[page].a.push(0,0);
     state.at=now;return state.items[page];
   }
   function flush(){
@@ -57,6 +57,7 @@
     if(i<0||i===10)return;
     const {t,a}=touch();
     if(i===9&&!a[9]&&a[11]&&a[3]&&page!=='excel')a[12]=1;
+    if(i===13&&a[11]&&a[3])a[14]=1;
     if(i>0)a[i]=Math.min([1,9,11,12].includes(i)?1:99,a[i]+1);
     write('session',JSON.stringify(state));
     pending=JSON.stringify({p:page,s:state.s,q,t,a});
@@ -65,6 +66,9 @@
   function voted(){vote.textContent='Thanks for the feedback';vote.disabled=true}
   if(vote)vote.onclick=e=>{if(e.isTrusted){count('interest');voted()}};
   addEventListener('fcl',e=>{if(fields.slice(1,9).includes(e.detail))count(e.detail)});
+  for(const evt of ['click','auxclick'])document.addEventListener(evt,e=>{
+    if(e.isTrusted&&e.button<2&&e.target.closest?.('[data-fcl-offer]')){count('offer');flush()}
+  },true);
   const opened=performance.now();
   function engaged(e){
     if(!e.isTrusted||document.visibilityState!=='visible'||!document.hasFocus()||performance.now()-opened<1500)return;

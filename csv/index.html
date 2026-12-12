@@ -57,7 +57,9 @@ footer{margin:21px 0 36px;gap:20px;align-items:flex-start}details{flex:1;border-
 <div id="report" class="report" hidden></div>
 </section></div>
 <p role="status" id="live" class="hint" aria-live="polite"></p>
-<footer>
+<div data-online-only style="margin:18px 0;padding:16px 18px;border-left:4px solid #11715d;background:#ebf3ed;color:#193c35;text-align:left;font:15px/1.55 system-ui">
+        <strong>Need to see which cells changed?</strong> Rowcheck matches two CSVs by a unique column and lists edits, even when rows moved.
+        <div style="margin-top:6px"><a data-fcl-offer href="https://albertyan6.gumroad.com/l/bomlsk?utm_source=file_check_lab&amp;utm_medium=tool&amp;utm_campaign=fcl_merge_01" rel="noopener noreferrer" target="_blank" style="color:#075746;font-weight:700;text-decoration:underline">Our offline CSV audit kit · US$7 once on Gumroad ↗</a></div></div><footer>
 <details><summary>What can I combine?</summary><p>Use UTF-8 files with comma separators and a header row. Quoted commas, doubled quotes and line breaks in quoted fields are supported. Matching is case-sensitive and includes spaces. Empty or duplicate headers, blank records and unequal widths block the merge. Correct those in the original, then add the file again.</p><p>Limits per batch: 30 files, 5,000,000 bytes, 50,000 records, 120 columns and 250,000 cells. The preview is paginated. Download includes all accepted rows in file-list order.</p></details>
 <details><summary>How do the checks work?</summary><p>The first file sets the output column order. A later row that exactly repeats its own file’s header needs your decision. This tool never removes duplicate orders. If a column changes meaning, check it at the source before renaming it.</p><p>Output is UTF-8 CSV with a byte order mark. Formatting and formulas are not evaluated. Spreadsheets can infer dates, strip leading zeros or execute formula-like data. Import as text when needed and open only trusted files.</p></details>
 <details><summary>Where do my files go?</summary><p>This page reads file contents in your browser. There is no file upload. Clear all or reload to discard the working set. Your originals and previously saved downloads stay on your device.</p><p>The sample orders are fictional. Select a source file to view its raw CSV or save a copy.</p></details>
@@ -293,4 +295,4 @@ render();
     <details><summary style="cursor:pointer">Files stay on this device · Usage counts &amp; opt-out</summary>
     <div style="margin:10px 0">We send the tool, referral category or tutorial code, action counts and a temporary random code to Google Apps Script. No files, names, edits, amounts or full URLs are sent. Google receives normal connection data. This tab starts a new session after 30 minutes of inactivity. We keep daily totals and use a temporary cache to avoid duplicates. Offline kits do not report activity.</div>
     <button data-fcl-stop type="button" style="background:transparent;border:1px solid currentColor;color:inherit;font:inherit;padding:5px 10px">Stop counting in this tab</button></details></div>
-    <script data-online-only data-tool="csv" src="../meter.js?v=4e2cfa087b"></script></body></html>
+    <script data-online-only data-tool="csv" src="../meter.js?v=1a0b3e93de"></script></body></html>
