@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fliptrack | Free Stickman Animation Maker · File Check Lab</title>
+<meta name="description" content="Remix four stickman scenes in your browser. Reorder shots, edit captions, save the project and export a silent ten-second 1080p MP4. No sign-in.">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fbf8ef;color:#171d28;font:16px/1.45 "Segoe UI",sans-serif}
+main{max-width:1410px;margin:auto;padding:0 4vw 36px}
+header,.row{display:flex;align-items:center;gap:10px}header{padding:18px 0;border-bottom:2px solid #171d28}header b{font:900 italic 31px/1 Georgia,serif;letter-spacing:-2px;display:flex;align-items:center;gap:8px}header span{color:#525864;margin-left:9px;font-size:14px}.fill{flex:1}
+button,input{font:inherit;color:inherit}button{border:1px solid #b9b9ad;font-weight:650;font-size:15px;background:transparent;border-radius:8px;padding:10px 14px;cursor:pointer}
+button:hover:not(:disabled){background:#e8e7de}button:disabled{opacity:.28;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid #2e63ed;outline-offset:2px}
+#save,#play{background:#181e28;color:#fff;border-color:#181e28}#save:hover,#play:hover{background:#374251}
+h1{font:900 clamp(37px,4.75vw,72px)/1.06 "Segoe UI",sans-serif;letter-spacing:-.065em;margin:36px 0 10px}
+h1 i{font:italic 1.06em/1 Georgia,serif;color:#2454ce;letter-spacing:-.065em}p{margin:0;color:#4c5668}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(345px,31%);gap:32px;align-items:start;margin:29px 0}
+canvas{display:block;width:100%;border:2px solid #1b2230;border-radius:14px;background:#abe2f6}
+.play{margin-top:14px}#play{width:77px;flex-shrink:0}input[type=range]{min-width:36px;width:100%;accent-color:#2454ce}
+output{font:14px Consolas,monospace;white-space:nowrap}#strip{display:flex;margin-top:8px;gap:6px}#strip button{flex:1;min-width:0;font-weight:600;padding:9px 0;border:none;border-radius:6px;color:#242a32;background:#ebeadf}#strip .active{background:#ffcc4d}
+h2{font-size:21px;letter-spacing:-.6px;margin:0}#reset{border:0;font-size:14px;padding:0;text-decoration:underline;text-underline-offset:3px}
+.shot{border-top:1px solid #d7d5c9;padding:12px 0}.shot:first-child{margin-top:10px}.shot:last-child{border-bottom:1px solid #d7d5c9}
+.shot button{padding:2px 9px}.shot button.jump{display:flex;align-items:center;gap:8px;padding:0;border:0;border-radius:0}
+.shot .number{color:#47515f;background:#e7e5dc;font:600 13px/25px Consolas,monospace;display:inline-block;width:28px;border-radius:5px}
+.shot.active .number{color:#222;background:#ffcc4d}
+.shot input{width:100%;background:#fffefb;border:1px solid #c8c9bf;padding:8px 11px;border-radius:7px;font-size:15px;margin-top:7px}
+.note{font-size:14px;color:#536071;margin-top:14px}
+#colors{margin-top:18px;gap:12px;font-weight:600}#colors button{border-radius:50%;width:24px;height:24px;min-width:24px;padding:0;border:0}#colors [aria-pressed=true]{outline:2px solid #171d28;outline-offset:3px}
+dialog{padding:26px;border:2px solid;border-radius:16px;color:#171d28;max-width:min(450px,94vw);background:#fffefb}dialog::backdrop{background:#101627a8}progress{width:100%;margin:18px 0;accent-color:#2454ce}dialog .row{justify-content:space-between}dialog p{margin-top:10px}a{color:#2454ce}
+[hidden]{display:none!important}
+@media(max-width:1000px){.grid{grid-template-columns:minmax(0,1fr) 310px;gap:22px}header span{display:none}}
+@media(max-width:810px){.grid{display:block;margin-top:20px}aside{margin-top:22px}header{flex-wrap:wrap;gap:8px}header b{font-size:25px}header button{font-size:13px;padding:8px}h1{margin-top:23px}#strip button{font-size:13px}#open,#project{order:5}#colors{font-size:14px}.note{font-size:13px}}
+</style></head>
+<body><main>
+<header><b><svg width="36" height="35" viewBox="0 0 36 35" aria-hidden="true"><path d="M17 3 Q19 1 21 4L25 11L33 12Q36 13 34 16L28 22L29 31Q29 34 26 33L18 29L10 33Q7 34 7 31L8 23L2 17Q0 14 3 13L12 11Z" fill="#ffcc4d" stroke="#181e28" stroke-width="2"/><path d="M16 16v3m6-3v3" stroke="#181e28" stroke-width="3" stroke-linecap="round"/></svg>Fliptrack</b><span>File Check Lab</span><div class="fill"></div><button id="open">Open project</button><input type="file" id="load" accept=".json" hidden><button id="project">Save project</button><button id="save">Export MP4 ↓</button></header>
+<h1>Four shots. <i>Your ending.</i></h1>
+<p>Move the scenes, rewrite the captions and play the chase back.</p>
+<div class="grid"><section aria-label="Preview">
+<canvas id="preview" width="1920" height="1080" aria-label="An animated stick figure with a flying scarf chases a star"></canvas>
+<div class="row play"><button id="play">Play</button><input type="range" id="time" aria-label="Preview time" min="0" max="10" step=".01" value="0"><output id="clock"></output></div>
+<div id="strip"></div>
+<div class="row" id="colors"><span>Scarf</span></div>
+<div class="note">10 seconds · 1080p · 30 fps · Silent H.264<br>Export in desktop Chrome or Edge. Your project stays on this device.</div>
+</section>
+<aside><div class="row"><h2>Scene order</h2><div class="fill"></div><button id="reset">Reset</button></div><div id="shots"></div><p class="note" id="info" role="status">Select a scene to preview it. Clear its caption to leave the frame clean.</p></aside></div></main>
+<dialog id="progress"><h2 id="result">Making your film</h2><p id="message"></p><progress id="meter" max="1" value="0"></progress><div class="row"><a id="retry" hidden>Save MP4 again</a><button id="cancel">Cancel</button></div></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),stage=$('preview'),c=stage.getContext('2d',{alpha:false}),duration=10;
+const initial=()=>[{id:'Dash',caption:'One little wish.'},{id:'Slip',caption:'One little problem.'},{id:'Bounce',caption:'Plan B.'},{id:'Catch',caption:'Got it. Now what?'}];
+const colors={Cobalt:'#1852e5',Poppy:'#ee4c25',Plum:'#983ab5',Teal:'#007e72'};
+let order=initial(),scarf='Cobalt',pos=0,playing=false,raf=0,start=0,busy=false,cancelled=false,previousUrl;
+const ink='#151927',white='#fffdf3',gold='#ffca30',pi=Math.PI,sin=Math.sin,cos=Math.cos,tau=pi*2;
+const clamp=(x,l=0,r=1)=>Math.min(r,Math.max(l,x)),smooth=x=>(x=clamp(x),x*x*(3-2*x));
+function line(p,h,col=ink){c.beginPath();for(const [x,y] of p)c.lineTo(x,y);c.strokeStyle=col;c.lineWidth=h;c.stroke()}
+function fill(col,r=0){c.fillStyle=col;c.fill();if(r){c.strokeStyle=ink;c.lineWidth=r;c.stroke()}}
+function dot(x,y,w,h,col,r=0){c.beginPath();c.ellipse(x,y,w,h,0,0,tau);fill(col,r)}
+function box(x,y,w,h,r,col,b=0){c.beginPath();c.roundRect(x,y,w,h,r);fill(col,b)}
+function poly(p,col,b=0){c.beginPath();for(const pt of p)c.lineTo(...pt);c.closePath();fill(col,b)}
+function move(x,y,a=0,s=1){c.save();c.translate(x,y);c.rotate(a);c.scale(s,s)}
+function end(){c.restore()}
+function star(x,y,t,scale=1,angle=0){
+ move(x,y,angle+.12*sin(t*9),scale);
+ const points=[];for(let i=0;i<10;i++){const a=i*pi/5-pi/2,r=i%2?22:40;points.push([r*cos(a),r*sin(a)])}
+ poly(points,gold,5);line([[-7,-6],[-7,0]],4);line([[7,-6],[7,0]],4);line([[-4,6],[0,8],[4,6]],2.6);
+ for(let i=0;i<3;i++){let a=t*2+tau*i/3,r=55+6*sin(8*t+i),q=4+3*cos(10*t+i);move(r*cos(a),r*sin(a));line([[-q,0],[q,0]],3,white);line([[0,-q],[0,q]],3,white);end()}end()
+}
+function background(id,p){
+ if(id==='Catch')p=.42*smooth(p/.55)+.2*smooth((p-.55)/.45);
+ const [sky,back,tree,floor]=({Dash:['#b4e5f4','#94ccc5','#559d83','#f8e4a5'],Slip:['#ffd6b6','#f4a688','#c67560','#ffe4aa'],Bounce:['#c3d7fb','#9caee0','#777bad','#e1efc2'],Catch:['#b2e8da','#87c5c0','#43887e','#f7de9a']})[id];
+ box(-600,-1100,2500,2500,0,sky);
+ dot(790-42*p,138,82,82,'#fff3c6');
+ for(let i=-1;i<7;i++){
+  let x=270*i-75*p,y=122+(i%3)*43;
+  dot(x,y,61,13,'#ffffffba');dot(x+15,y-11,26,21,'#ffffffe3');dot(x-16,y-7,17,14,'#ffffffeb')
+ }
+ for(let i=-1;i<15;i++){
+  const x=i*145-270*p,y=323+51*sin(i*2.1);
+  dot(x,y+135,183,162,back)
+ }
+ for(let i=-1;i<16;i++){
+  const x=158*i-480*p,y=330+50*sin(i*4.6);
+  line([[x,470],[x,y]],7,tree);
+  dot(x,y-10,40+(i%2)*12,65+(i%3)*13,tree);
+  line([[x,415],[x,y-43]],4,'#ffffff47');line([[x,y+14],[x+17,y-8]],4,'#ffffff47')
+ }
+ box(-600,441,2600,500,0,floor);
+ line([[-500,441],[1800,441]],3,'#24293277');
+ for(let i=-2;i<24;i++){
+  const x=92*i-650*p,y=483+33*sin(i*5);
+  line([[x,y],[x+17+i%5*7,y]],4,'#9a754039')
+ }
+}
+function streak(x,y,t,r=1){
+ for(let j=0;j<4;j++){let f=(t*3+.28*j)%1;line([[x-28-r*f*130,y-32+19*j],[x-42-r*f*130-40*sin(f*pi),y-32+19*j]],3.5,white)}
+}
+function burst(x,y,k,col=white){
+ if(k<0||k>1)return;
+ for(let i=0;i<12;i++){let a=i*tau/12,r=23+100*k,d=30*sin(pi*k);
+ line([[x+r*cos(a),y+r*sin(a)],[x+(r+d)*cos(a),y+(r+d)*sin(a)]],5*(1-k)+.1,i%3?col:gold)}
+}
+function actor(x,y,t,a,pose,sq=1){
+ move(x,y,a);c.scale(1/sq,sq);
+ const wob=sin(t*16),run=pose==='run',flying=pose==='up',slip=pose==='fall',grab=pose==='hold';
+ const neck=[run?16:0,-58];
+ for(let i=0;i<2;i++){
+  const k=i?1:-1,cyc=sin(t*16+i*pi),leg=run?[[0,0],[cyc*34+10,30-14*cyc],[cyc*49-9,65-27*Math.max(0,cos(t*16+i*pi))]]:slip?[[0,0],[25*k,27],[k*52+18,58]]:[[0,0],[20*k,25],[39*k,53+8*k*wob]];
+  line(leg,12);const [fx,fy]=leg[2];line([[fx-2,fy],[fx+13,fy]],13);
+  const elbow=run?[6-29*cyc,-26]:flying?[k*42,-71]:grab?[k*26,-103]:[k*33,-46];
+  const wrist=run?[28-36*cyc,-47+21*cyc]:flying?[k*65,-104]:grab?[k*12,-154]:[k*61,-75+k*18*wob];
+  line([neck,elbow,wrist],10);dot(...wrist,6,6,ink)
+ }
+ line([[0,0],neck],16);
+ const [nx,ny]=neck;
+ move(nx,ny);
+ const col=colors[scarf],fp=sin(t*20)*10;
+ poly([[0,-8],[-34,-10+fp*.4],[-88,-24+fp],[-77,-8+fp],[-91,1+fp],[-38,8+fp*.4],[0,10]],col,3);
+ box(-16,-11,32,20,7,col,3);
+ dot(1,-37,35,34,white,6);
+ if(slip){for(let i=0;i<2;i++)line([[3+i*17,-35],[9+i*17,-39],[3+i*17,-43]],3.3)}
+ else{for(let i=0;i<2;i++)dot(8+i*15,-40,3,5,ink);if(grab||flying)dot(15,-26,5,5,ink);else line([[11,-27],[15,-25],[20,-28]],2.6)}
+ end();end()
+}
+
+function compose(t){
+ c.setTransform(2,0,0,2,0,0);c.lineCap=c.lineJoin='round';
+ const u=Math.min(3.999999,t/2.5),i=Math.floor(u),p=u-i,{id,caption}=order[i];t=p*2.5;
+ move(480,310,0,1+.07*smooth(p));c.translate(-480,-310);background(id,p);
+ const shadow=(x,r=75)=>dot(x,444,r,9,'#38241b33');
+ if(id==='Dash'){
+  let x=158+449*p,y=372-7*Math.abs(sin(t*16)),sx=438+403*p-86*sin(p*pi),sy=250+47*cos(8*p);
+  shadow(x);streak(x-50,y-65,t);actor(x,y,t,.13,'run');streak(sx-30,sy,t,.5);star(sx,sy,t)
+ }else if(id==='Slip'){
+  const k=clamp((p-.34)/.43),q=smooth(k),x=174+450*Math.min(.82,p)+75*q,y=370-112*sin(pi*k)+32*q;
+  shadow(x);dot(385,441,94,10,'#5ccfe6',3);dot(346,439,29,2,white);
+  for(let j=0;j<6;j++){let a=clamp((p-.31)/.28);if(a>0&&a<1)dot(365+(j-2)*43*a,430-(54+12*j)*sin(pi*a),5,8,'#71dfea',2)}
+  actor(x,y,t,-1.35*q,k>0?'fall':'run');burst(x,413,(p-.77)/.2);star(554+305*p,245-65*sin(7*p),t,1,2*pi*q);
+ }else if(id==='Bounce'){
+  let a=clamp((p-.31)/.68),h=sin(pi*a),d=Math.max(0,1-Math.abs(p-.31)/.11),x=156+636*p,y=369-156*h+17*d;
+  shadow(x,72-42*h);
+  line([[248,442],[448,442]],10);
+  for(let j=0;j<4;j++){let tx=265+j*52;line([[tx,440],[tx+18,429+10*d],[tx,417+20*d]],5)}
+  box(237,399+20*d,224,20,10,'#ff5a45',5);
+  if(p<.31)y-=38*smooth((p-.02)/.24)+34*sin(pi*clamp((p-.04)/.27));
+  else y-=38*(1-a);
+  actor(x,y,t,-.18*h,a>0||p>.13?'up':'run');burst(347,399,(p-.31)/.21);star(605+255*p,182+36*sin(7*p),t);
+ }else{
+  let q=smooth((p-.15)/.34),rise=smooth((p-.55)/.45),x=157+352*smooth(p/.5)+186*rise,y=371-103*rise+4*sin(t*12);
+  let sx=(645+110*p)*(1-q)+x*q,sy=(229-70*sin(7*p))*(1-q)+(y-177)*q;
+  shadow(x,75-38*rise);actor(x,y,t,0,p<.37?'run':'hold');star(sx,sy,t,1+.2*q);burst(x,205,(p-.49)/.22);
+  if(p>.49)for(let j=0;j<32;j++){let f=(p-.49)*2,a=j*tau/32,r=(250+145*sin(3*j))*f;move(513+r*cos(a),205+r*sin(a)+235*f*f,j+11*f);box(-3,-6,6,12,1,[gold,colors[scarf],white,'#fa514e'][j%4]);end()}
+ }
+ end();c.font='900 42px Segoe UI, sans-serif';c.fillStyle=ink;c.fillText(caption,45,72,id==='Catch'?513:id==='Bounce'?412:815)
+}
+function pause(){cancelAnimationFrame(raf);playing=false;$('play').textContent='Play'}
+function seek(t){
+ pos=clamp(t,0,duration);const j=Math.min(3,Math.floor(pos/2.5));compose(pos);$('time').value=pos;$('clock').textContent=pos.toFixed(1)+' / 10s';
+ for(const id of ['strip','shots'])Array.from($(id).children).forEach((node,i)=>node.classList.toggle('active',j===i))
+}
+function jump(i){pause();seek(i*2.5+.82)}
+$('play').onclick=()=>{if(playing){pause();return}if(pos>=10)seek(0);start=performance.now()-pos*1000;playing=true;$('play').textContent='Pause';
+ function tick(){seek((performance.now()-start)/1000);if(pos>=10)pause();else raf=requestAnimationFrame(tick)}tick()
+};
+$('time').oninput=e=>{pause();seek(+e.target.value)};
+function button(el,txt,fn){const b=document.createElement('button');b.textContent=txt;b.onclick=fn;el.append(b);return b}
+function refresh(){
+ $('strip').replaceChildren();$('shots').replaceChildren();
+ order.forEach((s,i)=>{
+  button($('strip'),s.id,()=>jump(i));
+  const node=document.createElement('div');node.className='shot';node.innerHTML='<div class="row"><button class="jump"><span class="number">0'+(i+1)+'</span> '+s.id+'</button><div class="fill"></div></div><input type="text" maxlength="34">';
+  node.querySelector('.jump').onclick=()=>jump(i);
+  for(const d of [-1,1]){const j=i+d,b=button(node.firstChild,d<0?'↑':'↓',()=>{[order[i],order[j]]=[order[j],order[i]];refresh();jump(j)});
+   b.disabled=j<0||j>3;b.setAttribute('aria-label','Move '+s.id+(d<0?' earlier':' later'))}
+  const field=node.querySelector('input');field.value=s.caption;field.setAttribute('aria-label',s.id+' caption');field.oninput=()=>{s.caption=field.value;jump(i)};$('shots').append(node)
+ });
+ for(const b of $('colors').querySelectorAll('button'))b.setAttribute('aria-pressed',b.title===scarf)
+}
+for(const [name,color] of Object.entries(colors)){const b=button($('colors'),'',()=>{scarf=name;refresh();seek(pos)});b.title=name;b.style.background=color;b.setAttribute('aria-label',name)}
+function useDemo(){pause();order=initial();scarf='Cobalt';refresh();seek(0)}
+$('reset').onclick=useDemo;
+$('project').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({order,scarf})],{type:'application/json'}));a.download='Fliptrack.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+$('open').onclick=()=>$('load').click();
+$('load').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>4000)throw Error();const o=JSON.parse(await f.text());if(!Object.keys(colors).includes(o.scarf)||!Array.isArray(o.order)||o.order.length!==4||!initial().every(s=>o.order.some(k=>k.id===s.id&&typeof k.caption==='string'&&k.caption.length<=34)))throw Error();pause();scarf=o.scarf;order=o.order.map(({id,caption})=>({id,caption}));refresh();seek(0);$('info').textContent='Project loaded.'}catch{$('info').textContent='Choose a valid Fliptrack project.'}finally{e.target.value=''}};
+// Single, silent, constant-rate AVC track. The encoder returns AVCC payloads.
+// Build a leading moov atom so playback does not have to wait for the file tail.
+function movie(frames,config){
+ const arr=(...v)=>new Uint8Array(v),bytes=n=>new Uint8Array(n),word=n=>arr(n>>8,n),uint=n=>arr(n>>>24,n>>>16,n>>>8,n),text=s=>new TextEncoder().encode(s);
+ const block=(id,...chunks)=>{let n=chunks.reduce((a,b)=>a+b.length,8);let x=bytes(n);x.set(uint(n));x.set(text(id),4);let p=8;for(const b of chunks){x.set(b,p);p+=b.length}return x};
+ const box=(id,flags,...rest)=>block(id,uint(flags),...rest);
+ const ftyp=block('ftyp',text('isom'),uint(512),text('isomiso2avc1mp41'));
+ const n=frames.length,time=uint(n*1000),scale=uint(30000),one=uint(1),zero=uint(0);
+ const ident=[uint(65536),zero,zero,zero,uint(65536),zero,zero,zero,uint(0x40000000)];
+ const mvhd=box('mvhd',0,zero,zero,scale,time,uint(65536),word(256),bytes(10),...ident,bytes(24),uint(2));
+ const tkhd=box('tkhd',7,zero,zero,one,zero,time,bytes(16),...ident,uint(stage.width*65536),uint(stage.height*65536));
+ const mdhd=box('mdhd',0,zero,zero,scale,time,word(0x55c4),word(0));
+ const hdlr=box('hdlr',0,zero,text('vide'),bytes(12),text('Stillshop\0'));
+ const vmhd=box('vmhd',1,bytes(8));
+ const dinf=block('dinf',box('dref',0,one,box('url ',1)));
+ const avc1=block('avc1',bytes(6),word(1),bytes(16),word(stage.width),word(stage.height),uint(72*65536),uint(72*65536),zero,word(1),bytes(32),word(24),word(65535),block('avcC',config));
+ const stsd=box('stsd',0,one,avc1),stts=box('stts',0,one,uint(n),uint(1000));
+ const sync=frames.map((f,i)=>f.key?i+1:0).filter(Boolean);
+ const stss=box('stss',0,uint(sync.length),...sync.map(uint));
+ const stsc=box('stsc',0,one,one,uint(n),one);
+ const stsz=box('stsz',0,zero,uint(n),...frames.map(f=>uint(f.data.length)));
+ function meta(offset){
+  const stbl=block('stbl',stsd,stts,stss,stsc,stsz,box('stco',0,one,uint(offset)));
+  const minf=block('minf',vmhd,dinf,stbl);
+  return block('moov',mvhd,block('trak',tkhd,block('mdia',mdhd,hdlr,minf)))
+ }
+ const moov=meta(ftyp.length+meta(0).length+8);
+ return new Blob([ftyp,moov,uint(frames.reduce((a,f)=>a+f.data.length,8)),text('mdat'),...frames.map(f=>f.data)],{type:'video/mp4'})
+}
+const sheet=$('progress');
+$('cancel').onclick=()=>{if(busy){cancelled=true;$('message').textContent='Stopping…'}else sheet.close()};
+sheet.oncancel=e=>{if(busy){e.preventDefault();cancelled=true}};
+$('save').onclick=async()=>{
+ if(busy)return;pause();busy=true;cancelled=false;
+ $('result').textContent='Making your film';$('message').textContent='Keep this tab open while the frames render.';
+ $('meter').value=0;$('meter').hidden=false;$('retry').hidden=true;$('cancel').textContent='Cancel';sheet.showModal();
+ const n=duration*30,frames=[];let encoder,description,fail;
+ try{
+  const codec=stage.height>1920?'avc1.420032':'avc1.42002a';
+  const cfg={codec,width:stage.width,height:stage.height,bitrate:Math.max(4300000,Math.round(stage.height*3350)),framerate:30,avc:{format:'avc'},latencyMode:'realtime'};
+  if(!window.VideoEncoder||!window.VideoFrame||!(await VideoEncoder.isConfigSupported(cfg)).supported)throw Error('H.264 encoding is unavailable. Open this file in an up-to-date desktop version of Chrome or Edge.');
+  encoder=new VideoEncoder({error:e=>{fail=e},output:(chunk,meta)=>{
+    if(meta?.decoderConfig?.description)description=new Uint8Array(meta.decoderConfig.description);
+    const data=new Uint8Array(chunk.byteLength);chunk.copyTo(data);
+    frames.push({key:chunk.type==='key',at:chunk.timestamp,data});$('meter').value=frames.length/n
+  }});
+  encoder.configure(cfg);
+  for(let j=0;j<n;j++){
+    if(cancelled)break;
+    while(encoder.encodeQueueSize>5&&!fail&&!cancelled)await new Promise(resolve=>setTimeout(resolve,8));
+    if(fail)throw fail;
+    compose(j/30);
+    const now=Math.round(j*1e6/30);
+    const frame=new VideoFrame(stage,{timestamp:now,duration:Math.round((j+1)*1e6/30)-now});
+    try{encoder.encode(frame,{keyFrame:j%30===0})}finally{frame.close()}
+    if(j%8===0)await new Promise(resolve=>setTimeout(resolve,0))
+  }
+  if(cancelled){sheet.close();return}
+  await encoder.flush();
+  if(cancelled){sheet.close();return}
+  if(fail)throw fail;
+  if(!description||frames.length!==n||!frames[0].key||frames.some((f,i)=>i&&frames[i-1].at>=f.at))throw Error('This device could not finish the video in order. Try another desktop browser.');
+  const file=movie(frames,description);
+  if(previousUrl)URL.revokeObjectURL(previousUrl);previousUrl=URL.createObjectURL(file);
+  const a=$('retry');a.href=previousUrl;a.download='Fliptrack-'+stage.width+'x'+stage.height+'-'+duration+'s.mp4';a.hidden=false;
+  $('result').textContent='Your film is ready';$('message').textContent=duration+' seconds · '+stage.width+' × '+stage.height+' · '+(file.size/1000000).toFixed(1)+' MB. Check your downloads.';a.click();
+ }catch(e){
+  if(cancelled){sheet.close();return}
+  $('result').textContent='Could not export';$('message').textContent=e.message||'Try a current desktop Chrome or Edge browser.'
+ }finally{
+  if(encoder&&encoder.state!=='closed')encoder.close();busy=false;$('meter').hidden=true;$('cancel').textContent='Close';seek(pos)
+ }
+};
+useDemo();
+</script>
+<nav data-online-only style="text-align:center;padding:11px 15px;font:600 15px/1.65 system-ui"><a style="color:inherit" href="../">All File Check Lab tools</a> &nbsp; · &nbsp; <a style="color:inherit" href="./project.zip" download>Download project ZIP</a> &nbsp; · &nbsp; <a style="color:inherit" href="./Monday.json" download>Download the Monday example</a></nav></body></html>
