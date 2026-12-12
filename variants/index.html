@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self' https://script.google.com/macros/s/AKfycbyX113oPbTw0NQp0nNe88d18OR1PM07YWLOBWpEWwKgbbpRdCzaMmJmWyRMdFOWbd1ShA/exec https://script.googleusercontent.com; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'self'; img-src blob:; base-uri 'none'; form-action 'none'">
+<title>Shopify Variant Image Checker | Compare Two CSV Exports · File Check Lab</title><meta name="description" content="Check missing, shared and changed product images by color and size. Compare two Shopify exports, then download a review list. No store access required.">
+<style>
+:root{--ink:#192724;--paper:#f8f7f1;--faint:#e9e9df;--line:#d5d8cd;--green:#075746;--muted:#54625e;--red:#97341e;--gold:#ffca59;--mono:Consolas,monospace}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font:16px/1.45 "Segoe UI",sans-serif;margin:0}
+main{max-width:1450px;padding:0 4.5vw 40px;margin:auto}
+header,nav,.row,footer,.split{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer,.split{justify-content:space-between}
+header{padding:16px 0;border-bottom:1px solid var(--ink)}
+.brand{display:flex;align-items:center;gap:10px;font:700 22px Georgia;letter-spacing:-.8px}
+small,.meta{color:var(--muted);font-size:14px}
+label{font-size:14px;font-weight:600}
+button,select,input{font:inherit;color:inherit}
+button,select,input[type=search]{border:1px solid #a8b2aa;border-radius:6px;background:transparent;padding:9px 14px;font-size:14px}
+button,select{cursor:pointer;font-weight:650}
+button:hover:not(:disabled){background:var(--faint)}
+button.primary{background:var(--green);color:#fff;border-color:var(--green)}
+button.primary:hover:not(:disabled){background:#0a4237}
+button:disabled{opacity:.45;cursor:default}
+button.plain{border:0;padding:4px 0;text-decoration:underline;text-underline-offset:3px}
+:focus-visible{outline:3px solid #cd651b;outline-offset:3px}
+[hidden]{display:none!important}
+h1{font:700 clamp(42px,4.9vw,76px)/1.03 Georgia;margin:31px 0 9px;letter-spacing:-.065em}
+h1 i{color:var(--green)}
+p{margin:0;overflow-wrap:anywhere}
+.lead{font-size:17px;color:var(--muted);max-width:780px}
+.actions{margin:24px 0;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.file{border:1px dashed #8e9e96;background:#fffefa;padding:18px;display:flex;justify-content:space-between;align-items:center;gap:12px;border-radius:8px}
+.file.drag{background:#e3f3da;border-color:var(--green)}
+.file>div{min-width:0}
+.file strong{display:block}
+.file button{flex-shrink:0}
+.file small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.warn{color:var(--red);background:#ffecdf;padding:12px 15px;border-radius:6px;margin:12px 0}
+#source{font:700 12px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:#fff;padding:5px 8px;background:var(--green);border-radius:3px}
+#source.demo{background:var(--gold);color:var(--ink)}
+h2{font-size:23px;letter-spacing:-.8px;margin:0}
+#totals{font-size:16px;font-weight:600}
+#coverage{font-size:14px;color:var(--muted);margin:5px 0 14px}
+.workspace{display:grid;grid-template-columns:minmax(0,1.91fr) minmax(315px,1fr);align-items:start;border-top:2px solid var(--ink);border-bottom:1px solid var(--ink)}
+.list{min-width:0}
+.toolbar{padding:14px 14px 14px 0;display:flex;gap:8px;flex-wrap:wrap}
+input[type=search]{width:175px;min-width:125px;background:#fff;flex:1}
+select{max-width:100%;text-overflow:ellipsis}
+#color{max-width:190px}
+.entry,.thead{display:grid;grid-template-columns:minmax(120px,1.45fr) minmax(110px,1fr) minmax(115px,1.15fr);width:100%;gap:12px;align-items:center;text-align:left;padding:12px 16px 12px 12px}
+.entry{border:0;border-radius:0;border-top:1px solid var(--line);font-weight:400;font-size:15px;position:relative}
+.entry[aria-current=true],.entry[aria-current=true]:hover{background:#e1ede5;box-shadow:inset 4px 0 var(--green)}
+.entry:focus-visible{outline-offset:-3px}
+.entry span,.entry strong{display:block;overflow-wrap:anywhere;min-width:0}
+.entry .sub{font:13px/1.5 var(--mono);color:var(--muted);margin-top:2px}
+.thead,.cap{font:600 12px/1.35 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.thead{padding-top:9px;padding-bottom:9px;background:#eeefe7}
+.entry strong{font-weight:650}
+.flag{color:#885112;font-size:14px;font-weight:650}
+.flag.red{color:var(--red)}
+.flag.green{color:var(--green)}
+.entry .flag small{display:block;font-weight:400;font-size:13px}
+#pager{margin:12px 16px 12px 0}
+#pager button{padding:5px 11px}
+aside{background:white;padding:21px 23px;border-left:1px solid var(--line);min-height:100%;min-width:0;overflow-wrap:anywhere}
+aside h2{line-height:1.14;margin:6px 0 5px;font-size:25px}
+.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:16px 0 9px}
+.frame{background:var(--paper);border:1px solid #e5e7de;padding:10px;min-width:0;border-radius:5px}
+.frame>span{display:block;overflow-wrap:anywhere;}
+.frame svg,.frame img{display:block;max-width:100%;height:94px;margin:7px auto;object-fit:contain}
+.frame .filename{font:13px/1.4 var(--mono);overflow-wrap:anywhere}
+.frame .pic{display:grid;place-items:center;height:84px;font:38px Georgia;color:#7f8b83}
+.frame .pic.absent{color:var(--red)}
+.hint{font-size:13px;color:var(--muted)}
+.find{font-size:14px;padding-top:12px;margin-top:12px;border-top:1px solid var(--line)}
+.find strong{display:block;font-size:15px;margin:0 0 2px}
+.next{background:#f9f0d9;padding:12px 14px;font-size:14px;margin:15px 0 0;border-radius:5px}
+#preview{margin-top:10px;font-size:13px}
+#previewStatus{margin-top:5px}
+details{margin:20px 0;font-size:15px;max-width:980px}
+summary{cursor:pointer;font-weight:650}
+details p{margin-top:10px}
+a{color:var(--green);text-underline-offset:3px}
+footer{padding-top:16px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+@media(max-width:960px){
+ .workspace{grid-template-columns:1fr}
+ aside{border-left:0;border-top:1px solid var(--ink);min-height:0}
+ .file{flex-wrap:wrap}
+ .file>div{width:100%}
+ .toolbar{padding-right:0}
+ #pager{margin-right:0}
+}
+@media(max-width:615px){
+ main{padding:0 4vw 20px}
+ header{gap:7px}
+ .brand{font-size:20px}
+ .lead{font-size:16px}
+ .actions{grid-template-columns:1fr;gap:8px}
+ .file{padding:13px;flex-wrap:nowrap}
+ .file>div{width:auto}
+ .file button{padding:8px}
+ .entry,.thead{grid-template-columns:1.1fr 1fr 1fr;gap:8px;padding:10px 7px;font-size:13px}
+ .entry .sub{font-size:12px}
+ .thead{font-size:11px}
+ .flag{font-size:13px}
+ .toolbar>*{flex:1;min-width:0}
+ .toolbar input[type=search]{flex-basis:100%}
+ .split{gap:8px}
+ #color{max-width:49%}
+ aside{padding:17px 15px}
+ footer{gap:10px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="brand"><svg width="36" height="31" viewBox="0 0 36 31" aria-hidden="true"><rect x="1" y="6" rx="3" width="19" height="24" fill="#075746"/><rect x="9" y="3" rx="3" width="19" height="24" fill="#ef8052"/><rect x="17" y="0" rx="3" width="19" height="24" fill="#ffca59"/><path d="M21 13l4 4 7-9" fill="none" stroke="#192724" stroke-width="2.7"/></svg>File Check Lab</div>
+<nav><small>Local files only · No store access</small><button id="reset" class="plain">Reload demo</button></nav>
+</header>
+<h1>Right color, <i>right photo?</i></h1>
+<p class="lead">Check a Shopify product CSV for missing variant images and photos shared across colors. Compare it with your original file to see what changed after import.</p>
+<div class="actions">
+<section class="file" id="dropNow"><div><strong>1 &nbsp; Latest product export</strong><small id="nowName">Choose or drop a UTF-8 CSV</small></div><button class="primary" id="nowBtn">Open CSV</button><input type="file" hidden id="nowFile" accept=".csv,text/csv"></section>
+<section class="file" id="dropOld"><div><strong>2 &nbsp; Original file <small style="display:inline">· optional</small></strong><small id="oldName">Compare the same products</small></div><div class="row"><button id="oldBtn">Compare CSV</button><button class="plain" id="remove" hidden>Remove</button></div><input type="file" hidden id="oldFile" accept=".csv,text/csv"></section>
+</div>
+<div role="alert" class="warn" hidden id="error"></div>
+<div class="split">
+<div class="row"><span id="source"></span><span id="totals" role="status"></span></div>
+<button id="download">Download checklist ↓</button>
+</div>
+<p id="coverage"></p>
+<div class="workspace">
+<section class="list" aria-label="Variants">
+<div class="toolbar">
+<input type="search" placeholder="Find SKU, color or handle" aria-label="Find SKU, color or handle" id="query">
+<select aria-label="Filter variants" id="filter"></select>
+<select aria-label="Color option" id="color"></select>
+</div>
+<div class="thead" aria-hidden="true"><span>Product / SKU</span><span>Options</span><span>Finding</span></div>
+<div id="results"></div>
+<div class="split" id="pager"><small id="count"></small><div class="row"><button id="back">Previous</button><button id="next">Next</button></div></div>
+</section>
+<aside aria-label="Selected variant" id="detail" tabindex="-1">
+<div id="selection"></div>
+<div id="preview" hidden><button class="plain" id="pick">Match local photos by filename</button><input id="photos" type="file" multiple hidden accept="image/jpeg,image/png,image/webp"><p id="previewStatus" class="hint"></p></div>
+</aside>
+</div>
+<details>
+<summary>How to read the checks and fix a variant</summary>
+<p>Export your products from Shopify. Open the latest file first. Optionally compare the same products with an earlier export or your intended import. Use comma-separated UTF-8 files up to 10 MiB each. Opening a new latest export clears the original and photo selection.</p>
+<p>Required headers include URL handle, Variant image URL, and at least one Option1–3 name and value pair. Handle, Variant Image, Variant SKU and Image Src are also recognized. A gallery image alone never counts as a variant assignment. Rows containing only product images are excluded.</p>
+<p>Auto color uses Color or Colour per product. Choose a custom option such as Shade if needed. Products with no matching option are excluded. A variant matches by handle plus every option name and value, ignoring case, surrounding spaces and option order. SKUs are labels only. Renamed variants can appear as missing and new. Linked values are compared as written.</p>
+<p>Blank fields, invalid URL formats and absent rows deserve attention. Sharing one URL across colors can be intentional. A filename or URL difference can reflect renaming, hosting or version changes. Exact URL checks include the query string. A clean row says nothing about the actual pixels, URL availability, theme or gallery filtering.</p>
+<p>Compare the flagged SKU with its source photo. In Shopify admin, open Products, select the product and choose the image beside the variant. Save and check the storefront. Export again to verify. The checklist contains all flagged variants, regardless of filters. It omits full URLs. Keep it private and never use it as an import file.</p>
+<p><a href="https://help.shopify.com/en/manual/products/import-export/using-csv" target="_blank" rel="noopener noreferrer">Shopify CSV columns</a> · <a href="https://help.shopify.com/en/manual/products/product-media/add-images-variants" target="_blank" rel="noopener noreferrer">Assign variant images</a></p>
+</details>
+<footer><span>Demo files use fictional products and reserved example URLs. For practice only.</span><nav><button id="demoNow" class="plain">Latest demo CSV ↓</button><button id="demoOld" class="plain">Original demo CSV ↓</button></nav></footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), norm=s=>s.trim().normalize('NFC').toLowerCase();
+const sampleRows=[
+ ['harbor-tee','Harbor Tee','Color','Navy','Size','S','HT-N-S','navy','navy'],
+ ['harbor-tee','','','Navy','','M','HT-N-M','navy','navy'],
+ ['harbor-tee','','','Coral','','S','HT-C-S','coral','navy'],
+ ['harbor-tee','','','Coral','','M','HT-C-M','coral',''],
+ ['harbor-tee','','','Mint','','S','HT-G-S','mint','mint'],
+ ['harbor-tee','','','Mint','','M','HT-G-M','mint','mint'],
+ ['market-tote','Market Tote, Mini','Size','One','Colour','Ochre','MT-O','ochre','ochre'],
+ ['market-tote','','','One','','Olive','MT-G','olive','olive-front'],
+ ['market-tote','','','One','','Plum','MT-P','plum',null]
+];
+const sampleURL=(id,color)=>color?'https://images.example.invalid/'+id+'-'+color+'.jpg':'';
+function csv(table,safe=false){
+ return table.map(row=>row.map(cell=>{
+  let s=String(cell);
+  if(safe && (/^[\s\uFEFF]*[=+@\-＝＋－＠]/u.test(s)||/^[\t\r\n]/.test(s)))s="'"+s;
+  return '"'+s.replaceAll('"','""')+'"';
+ }).join(',')).join('\n')+'\n'
+}
+function demo(original){
+ const rows=[['URL handle','Title','Option1 name','Option1 value','Option2 name','Option2 value','SKU','Product image URL','Variant image URL']];
+ for(const r of sampleRows){
+  if(!original && r[8]===null)continue;
+  rows.push([...r.slice(0,7),sampleURL(r[0],r[7]),sampleURL(r[0],original?r[7]:r[8])]);
+ }
+ rows.push(['harbor-tee','','','','','','',sampleURL('harbor-tee','detail'),'']);
+ return csv(rows)
+}
+function parse(text){
+ const out=[];let quoted=false,closed=false,cell='',row=[],cells=0;
+ text=text.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
+ if(text.includes('\0'))throw Error('This file contains null bytes. Choose a UTF-8 CSV.');
+ for(let i=0;i<=text.length;i++){
+  const ch=i===text.length?'\n':text[i];
+  if(quoted){
+   if(ch==='"'){if(text[i+1]==='"'){cell+='"';i++}else{quoted=false;closed=true}}
+   else cell+=ch;
+  }else if(ch===','||ch==='\n'){
+   row.push(cell.trim());cell='';closed=false;
+   if(++cells>1500000||out.length>50000)throw Error('Split this large file into smaller product sets.');
+   if(ch==='\n'){out.push(row);row=[]}
+  }else if(ch==='"'&&!cell&&!closed)quoted=true;
+  else if(ch==='"'||closed)throw Error('Check the quoting in CSV record '+(out.length+1)+'.');
+  else cell+=ch
+ }
+ if(quoted)throw Error('The last quoted field is incomplete.');
+ return out
+}
+function read(text){
+ const data=parse(text),h=data.shift().map(norm);
+ const col=(...keys)=>{
+  const found=h.map((s,i)=>keys.includes(s)?i:-1).filter(i=>i>=0);
+  if(found.length>1)throw Error('Duplicate or ambiguous column for '+keys[0]+'.');
+  return found[0]??-1
+ };
+ const id=col('url handle','handle'),img=col('variant image url','variant image'),sku=col('sku','variant sku'),title=col('title'),gallery=col('product image url','image src');
+ const options=[1,2,3].map(n=>[col('option'+n+' name'),col('option'+n+' value')]);
+ if(id<0||img<0||!options.some(([n,v])=>n>=0&&v>=0))throw Error('Choose a product CSV with URL handle, Variant image URL and paired option names and values. Product image URL alone cannot show variant assignments.');
+ if(options.some(([n,v])=>(n<0)!==(v<0)))throw Error('Each option must have both a name column and a value column.');
+ const products=new Map(),names=new Map();let galleryRows=0;
+ data.forEach((r,j)=>{
+  if(!r.some(Boolean))return;
+  const nr=j+2;
+  if(r.length!==h.length)throw Error('CSV record '+nr+' has '+r.length+' fields. Expected '+h.length+'.');
+  if(!r[id])throw Error('Missing product handle in CSV record '+nr+'.');
+  const handle=norm(r[id]);
+  if(!products.has(handle))products.set(handle,{handle:r[id],name:'',labels:['','',''],rows:[],gallery:new Set()});
+  const p=products.get(handle);
+  p.name ||= r[title]||'';
+  if(r[gallery])p.gallery.add(r[gallery]);
+  const vals=options.map(([n,v],i)=>{
+   if(r[n]){
+    if(p.labels[i]&&norm(p.labels[i])!==norm(r[n]))throw Error('Conflicting option names in record '+nr+'. Check the handle and option order.');
+    p.labels[i]=r[n];names.set(norm(r[n]),r[n])
+   }
+   return r[v]||''
+  });
+  if(!vals.some(Boolean)&&!r[img]&&!r[sku]){if(r[gallery])galleryRows++;return}
+  p.rows.push({p,nr,vals,img:r[img],sku:r[sku]||''})
+ });
+ if(!products.size)throw Error('No product records found.');
+ return {products,names,galleryRows}
+}
+function isURL(s){
+ if(!/^https?:\/\/[^/\s\\]/i.test(s)||/[\s\\]/.test(s))return false;
+ try{const u=new URL(s);return !!u.hostname&&!u.username&&!u.password}catch{return false}
+}
+function filename(s){
+ if(!isURL(s))return '';
+ const base=new URL(s).pathname.split('/').pop();
+ try{return decodeURIComponent(base).replace(/[\u0000-\u001f\u007f]/g,'')}catch{return base}
+}
+function collect(data,choice){
+ const list=[],byKey=new Map();let skipped=0;
+ for(const p of data.products.values()){
+  const index=p.labels.map((s,i)=>s&&(choice?norm(s)===choice:['color','colour'].includes(norm(s)))?i:-1).filter(i=>i>=0);
+  if(index.length!==1){skipped+=p.rows.length;continue}
+  const ci=index[0],shared=new Map(),neighbors=new Map(),colorMap=new Map(),items=[];
+  for(const r of p.rows){
+   const color=r.vals[ci],other=r.vals.filter((_,i)=>i!==ci).filter(Boolean).join(' / ');
+   const pairs=r.vals.map((s,i)=>[i===ci?'@color':norm(p.labels[i]),norm(s)]).filter(([k,v])=>k||v).sort((a,b)=>a[0].localeCompare(b[0]));
+   const incomplete=pairs.some(([k,v])=>!k||!v)||new Set(pairs.map(x=>x[0])).size!==pairs.length;
+   const key=JSON.stringify([norm(p.handle),pairs]);
+   const v={...r,key,color,other,incomplete,flags:[],candidate:''};
+   if(!byKey.has(key))byKey.set(key,[]);
+   byKey.get(key).push(v);list.push(v);items.push(v);
+   if(!color||incomplete)continue;
+   const c=norm(color);colorMap.set(c,color);
+   if(!isURL(r.img))continue;
+   if(!shared.has(r.img))shared.set(r.img,new Set());
+   shared.get(r.img).add(c);
+   if(!neighbors.has(c))neighbors.set(c,new Set());
+   neighbors.get(c).add(r.img)
+  }
+  for(const v of items){
+   const c=norm(v.color);
+   if(v.incomplete)v.flags.push('partial');
+   if(byKey.get(v.key).length>1)v.flags.push('duplicate');
+   if(!v.img)v.flags.push('blank');
+   else if(!isURL(v.img))v.flags.push('format');
+   else if(!v.incomplete){
+    const colors=shared.get(v.img);
+    if(colors.size>1){
+     v.flags.push('shared');
+     for(const name of colors)if(name!==c){v.sharedWith=colorMap.get(name);break}
+    }
+   }
+   if(!v.img&&!v.incomplete&&neighbors.get(c)?.size===1){
+    const [peer]=neighbors.get(c);
+    if(shared.get(peer).size===1)v.candidate=peer
+   }
+  }
+ }
+ return {list,byKey,skipped}
+}
+const labels={
+ lost:'Image removed',changed:'Different file',url:'URL changed',missing:'Row absent',added:'New row',blank:'No image',format:'Check URL',shared:'Shared photo',partial:'Option missing',duplicate:'Ambiguous match',baseline:'Original incomplete'
+};
+function audit(latest,original,choice){
+ const now=collect(latest,choice),old=original?collect(original,choice):null;
+ const rows=now.list;
+ if(old){
+  for(const r of rows){
+   const matches=old.byKey.get(r.key);
+   if(r.incomplete||r.flags.includes('duplicate'))continue;
+   if(!matches)r.flags.push('added');
+   else if(matches.length!==1||matches[0].incomplete)r.flags.unshift('duplicate');
+   else{
+    r.before=matches[0];
+    const prev=r.before.img;
+    if(isURL(prev)&&!r.img)r.flags.splice(r.flags.indexOf('blank'),1,'lost');
+    else if(isURL(prev)&&isURL(r.img)&&prev!==r.img)r.flags.unshift(filename(prev)===filename(r.img)?'url':'changed');
+    else if(prev&&!isURL(prev))r.flags.push('baseline')
+   }
+  }
+  for(const o of old.list){
+   if(!now.byKey.has(o.key))rows.push({...o,nr:null,before:o,img:'',flags:[o.incomplete?'partial':old.byKey.get(o.key).length>1?'duplicate':'missing'],candidate:''})
+  }
+ }
+ const rank=r=>r.flags.includes('changed')&&r.flags.includes('shared')?0:r.flags.some(x=>['lost','blank','missing','format'].includes(x))?1:r.flags.length?2:3;
+ rows.sort((a,b)=>rank(a)-rank(b));
+ return {rows,skipped:now.skipped,oldSkipped:old?.skipped||0}
+}
+let latest,original,isDemo,report,current,visible=[],page=0;
+const photos=new Map(),blobs=[];
+const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
+const findings={
+ changed:r=>'The original filename differs. Check both pictures before changing anything. A CDN can rename an image.',
+ url:r=>'The filename matches, but the URL differs. This can be a host, folder or version change.',
+ lost:r=>'The original had a variant URL. The same option combination now has an empty assignment.',
+ missing:r=>'Only the original contains this combination. Confirm that both exports cover the same products and option names.',
+ added:r=>'Only the latest file contains this combination. It may be a new or renamed variant.',
+ blank:r=>'The variant image cell is empty. A product gallery image does not establish an assignment.',
+ format:r=>'The value is not a complete HTTP or HTTPS URL without spaces or credentials. Check the original cell.',
+ shared:r=>'This exact URL also appears under '+r.sharedWith+' on this product. Confirm that one photo works for both colors.',
+ partial:r=>'A name or value is missing, or option names repeat. Check all options before comparing.',
+ duplicate:r=>'Multiple rows share this option combination. Check both files before matching.',
+ baseline:r=>'The original image URL could not be parsed. Check that file first.'
+};
+function severity(flag){
+ return !flag?'green':['lost','format','missing','blank','partial'].includes(flag)?'red':''
+}
+function renderDemo(frame,row){
+ const color={'navy':'#284862',coral:'#df725a',mint:'#88bdaa',ochre:'#d19a39',olive:'#72774d',plum:'#795476'};
+ const key=filename(row.img).slice(row.p.handle.length+1).split(/[.-]/)[0];
+ const el=make('div');
+ el.innerHTML='<svg viewBox="0 0 128 116" aria-hidden="true"><ellipse cx="64" cy="106" rx="43" ry="4" fill="#d9d9ce"/><g stroke="#162925" stroke-width="2" stroke-linejoin="round" fill="'+color[key]+'">'+
+ (row.p.handle==='harbor-tee'?'<path d="M48 11q16 15 32 0l23 10 19 27-20 13-8-11v52H34V50l-8 11L6 48l19-27z"/><path d="M48 11q16 29 32 0M34 95h60M11 43l20 12m66 0 20-12" fill="none" stroke-opacity=".42"/><path d="M75 43h13v12l-7 4-6-4z" fill="white" fill-opacity=".15" stroke-opacity=".4"/>':'<path d="M44 47v-17a20 20 0 0 1 40 0v17" fill="none" stroke-width="7"/><path d="M21 35h86l-6 68H27z"/><path d="M24 44h80M30 98l9-10m58 10-9-10" fill="none" stroke-opacity=".45"/><circle cx="64" cy="66" r="12" stroke="none" fill="#fff" fill-opacity=".35"/>')+'</g></svg>';
+ frame.append(el)
+}
+function picture(title,r){
+ const frame=make('div','frame');frame.append(make('span','cap',title));
+ const base=filename(r?.img||''),file=photos.get(base);
+ const info=!r?'No row':!r.img?'Unassigned':!isURL(r.img)?'Invalid URL':base||'No filename';
+ if(isDemo&&base)renderDemo(frame,r);
+ else if(file){
+  const img=new Image();img.alt='Local copy of '+base;
+  img.onerror=()=>img.replaceWith(make('span','hint','Cannot preview file'));
+  img.src=URL.createObjectURL(file);blobs.push(img.src);frame.append(img)
+ }else frame.append(make('span','pic'+(!base?' absent':''),base?'▧':'—'));
+ frame.append(make('span','filename',info));
+ return frame
+}
+function action(r){
+ if(!r.nr||r.flags.includes('duplicate')||r.flags.includes('partial'))return 'Compare coverage and option names in both files before editing the product.';
+ if(!r.flags.length)return 'Spot-check the storefront after selecting the exact color and size.';
+ if(!r.img&&isURL(r.before?.img||''))return 'Check the original photo, then reassign it to this variant if it still matches.';
+ if(r.candidate)return 'A sibling in this color uses '+(filename(r.candidate)||'one URL')+'. Check that photo before assigning it here.';
+ return 'Open the product in Shopify admin, verify the selected variant image and export again after any edits.'
+}
+function show(){
+ for(const url of blobs)URL.revokeObjectURL(url);blobs.length=0;
+ const panel=$('selection'),r=current;
+ panel.replaceChildren();$('preview').hidden=isDemo||!r;
+ if(!r){panel.append(make('p','meta','Select a row to inspect its photo assignment.'));return}
+ panel.append(make('div','cap',(r.nr?'Latest record '+r.nr:'No latest row')+(r.before?' · Original '+r.before.nr:'')),
+ make('h2','',r.p.name||r.p.handle),make('p','meta',[r.color||'Unknown color',r.other,r.sku].filter(Boolean).join(' / ')));
+ const comp=make('div','compare');
+ if(original)comp.append(picture('Original',r.before));
+ else comp.style.gridTemplateColumns='1fr';
+ comp.append(picture('Latest',r.nr?r:null));panel.append(comp);
+ panel.append(make('p','hint',isDemo?'Illustrations for the demo. No photos are fetched.':'Filenames only. Local previews match by exact filename and cannot verify remote images.'));
+ if(r.nr&&r.p.gallery.size)panel.append(make('p','hint',r.p.gallery.size+' gallery URL'+(r.p.gallery.size===1?'':'s')+' for this product.'+(r.img&&r.p.gallery.has(r.img)?' Assigned URL also in gallery.':'')));
+ for(const k of r.flags){
+  const line=make('div','find');line.append(make('strong','flag '+severity(k),labels[k]),make('p','',findings[k](r)));panel.append(line)
+ }
+ if(!r.flags.length)panel.append(make('p','find','No flags under these checks.'));
+ panel.append(make('p','next',action(r)))
+}
+function list(){
+ const container=$('results');container.replaceChildren();
+ if(!visible.length)container.append(make('p','next',report.rows.length?'No rows match this filter. Try All rows.':'No matching color option. Choose another option or check the export.'));
+ for(const r of visible.slice(page*8,page*8+8)){
+  const btn=make('button','entry');btn.setAttribute('aria-current',String(current===r));
+  const left=make('span'),center=make('span'),flag=make('span','flag '+severity(r.flags[0]),labels[r.flags[0]]||'No flags');
+  left.append(make('strong','',r.p.handle),make('span','sub',r.sku||'No SKU'));
+  center.append(make('strong','',r.color||'Unknown'),make('span','sub',r.other||'—'));
+  if(r.flags.length>1)flag.append(make('small','','+ '+(r.flags.length-1)+' more'));
+  btn.append(left,center,flag);
+  btn.onclick=()=>{
+   current=r;
+   for(const other of container.children)other.setAttribute('aria-current',String(other===btn));
+   show();
+   if(matchMedia('(max-width:960px)').matches)$('detail').focus()
+  };
+  container.append(btn)
+ }
+ $('count').textContent=visible.length?(1+page*8)+'–'+Math.min(visible.length,page*8+8)+' of '+visible.length:'0 results';
+ $('back').disabled=page===0;$('next').disabled=(page+1)*8>=visible.length;
+ show()
+}
+function filter(){
+ const q=norm($('query').value),f=$('filter').value;
+ visible=report.rows.filter(r=>(f==='all'||(f==='flags'?r.flags.length:r.flags.includes(f)))&&(!q||norm([r.p.handle,r.p.name,r.sku,r.color,r.other,filename(r.img)].join(' ')).includes(q)));
+ page=0;current=visible[0];list()
+}
+function compute(){
+ report=audit(latest,original,$('color').value);
+ const count=report.rows.filter(r=>r.flags.length).length;
+ const checked=report.rows.filter(r=>r.nr).length;
+ $('totals').textContent=count+' to review · '+checked+' latest variants'+(original?' · '+(report.rows.length-checked)+' original only':'');
+ const skipped=[];
+ if(report.skipped)skipped.push(report.skipped+' latest outside the color selection');
+ if(report.oldSkipped)skipped.push(report.oldSkipped+' original outside the color selection');
+ if(latest.galleryRows)skipped.push(latest.galleryRows+' gallery-only row'+(latest.galleryRows===1?'':'s')+' skipped in latest');
+ skipped.push('URLs checked as text only');
+ $('coverage').textContent=skipped.join(' · ');
+ $('download').disabled=!count;
+ const f=$('filter');f.replaceChildren(new Option('Needs review ('+count+')','flags'),new Option('All rows ('+report.rows.length+')','all'));
+ for(const [id,title] of Object.entries(labels)){
+  const n=report.rows.filter(r=>r.flags.includes(id)).length;
+  if(n)f.add(new Option(title+' ('+n+')',id))
+ }
+ f.value=count?'flags':'all';$('query').value='';filter()
+}
+function refresh(){
+ $('error').hidden=true;$('source').textContent=isDemo?'Demo':'Your CSV';$('source').className=isDemo?'demo':'';
+ $('nowName').textContent=latest.name;$('oldName').textContent=original?.name||'Compare the same products';
+ $('remove').hidden=!original||isDemo;$('oldBtn').disabled=isDemo;
+ const fields=$('color'),prev=fields.value;
+ fields.replaceChildren(new Option('Color · Auto',''));
+ for(const [k,v] of latest.names)fields.add(new Option('Use '+v,k));
+ if(latest.names.has(prev))fields.value=prev;
+ compute()
+}
+function resetPhotos(){photos.clear();$('previewStatus').textContent='Choose local JPG, PNG or WebP files up to 12 MiB each. Duplicate names are skipped.'}
+let revision=0;
+function start(){
+ revision++;isDemo=true;latest=read(demo(false));original=read(demo(true));latest.name='Demo · latest.csv';original.name='Demo · original.csv';
+ $('color').value='';resetPhotos();refresh()
+}
+function error(message){$('error').hidden=false;$('error').textContent=message+' Displayed results are unchanged.'}
+async function openCSV(file,prior){
+ if(!file)return;
+ const version=++revision;window.dispatchEvent(new CustomEvent('fcl',{detail:'start'}));
+ try{
+  if(prior&&isDemo)throw Error('Open your latest export first.');
+  if(file.size>10*1024*1024)throw Error('Use a CSV up to 10 MiB.');
+  const bytes=await file.arrayBuffer();
+  if(version!==revision)return;
+  let t;
+  try{t=new TextDecoder('utf-8',{fatal:true}).decode(bytes)}catch{throw Error('Save the CSV as UTF-8 first.')}
+  const data=read(t);data.name=file.name;data.practice=t.includes('images.example.invalid/')||t.trim()===demo(prior).trim();
+  if(prior)original=data;
+  else {latest=data;original=null;isDemo=false;$('color').value='';resetPhotos()}
+  refresh()
+ if(latest.practice||original?.practice){window.dispatchEvent(new CustomEvent('fcl',{detail:'sample'}));}else{window.dispatchEvent(new Event('lab-edit'));if(prior){window.dispatchEvent(new CustomEvent('fcl',{detail:'success'}));}}}catch(e){if(version===revision){window.dispatchEvent(new CustomEvent('fcl',{detail:'failure'}));error(e.message)}}
+}
+for(const id of ['now','old']){
+ const input=$(id+'File'),area=$(id==='now'?'dropNow':'dropOld');
+ $(id+'Btn').onclick=()=>input.click();
+ input.onchange=()=>{openCSV(input.files[0],id==='old');input.value=''};
+ area.ondragover=e=>{e.preventDefault();area.classList.add('drag')};
+ area.ondragleave=()=>area.classList.remove('drag');
+ area.ondrop=e=>{
+  e.preventDefault();area.classList.remove('drag');
+  if(e.dataTransfer.files.length!==1)return error('Drop one CSV at a time.');
+  openCSV(e.dataTransfer.files[0],id==='old')
+ }
+}
+$('reset').onclick=start;
+$('remove').onclick=()=>{revision++;original=null;refresh()};
+$('color').onchange=compute;$('filter').onchange=filter;$('query').oninput=filter;
+for(const [id,dir] of [['back',-1],['next',1]])$(id).onclick=()=>{page+=dir;current=visible[page*8];list()};
+$('pick').onclick=()=>$('photos').click();
+$('photos').onchange=e=>{
+ photos.clear();
+ for(const file of e.target.files){
+  if(photos.has(file.name)){photos.set(file.name,null);continue}
+  photos.set(file.name,/^image\/(jpeg|png|webp)$/.test(file.type)&&file.size<=12*1024*1024?file:null)
+ }
+ const n=[...photos.values()].filter(Boolean).length;
+ $('previewStatus').textContent=n+' eligible files · '+(e.target.files.length-n)+' duplicates or unsupported files skipped.';
+ e.target.value='';show()
+};
+function save(name,text){
+ const a=make('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+}
+function checklist(){
+ const rows=[['Latest CSV record','Original CSV record','Product handle','SKU label','Color','Other options','Findings','Latest filename','Original filename','Review only - do not import']];
+ for(const r of report.rows)if(r.flags.length)rows.push([r.nr||'',r.before?.nr||'',r.p.handle,r.sku,r.color,r.other,r.flags.map(k=>labels[k]).join(' / '),filename(r.img),filename(r.before?.img||''),action(r)]);
+ return csv(rows,true)
+}
+function trackList(){if(isDemo||latest.practice||original?.practice){window.dispatchEvent(new CustomEvent('fcl',{detail:'sample'}));}else{window.dispatchEvent(new CustomEvent('fcl',{detail:'download'}));}}
+$('download').onclick=()=>{save((isDemo?'demo-':'')+'review-only.csv','\uFEFF'+checklist());trackList()};
+$('demoNow').onclick=()=>save('demo-latest.csv',demo(false));
+$('demoOld').onclick=()=>save('demo-original.csv',demo(true));
+start();
+</script>
+<nav data-online-only style="text-align:center;padding:11px 15px;font:600 15px/1.65 system-ui"><a style="color:inherit" href="../">All File Check Lab tools</a></nav><script data-online-only>(()=>{window.addEventListener('lab-edit',()=>{window.dispatchEvent(new CustomEvent('fcl',{detail:'edited'}));},{once:true});document.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest?.('#demoNow,#demoOld,#reset')){window.dispatchEvent(new CustomEvent('fcl',{detail:'sample'}));}});})();</script><div data-online-only style="margin:0 auto;padding:12px 14px 20px;max-width:720px;text-align:center;font:14px/1.55 system-ui;overflow-wrap:anywhere;box-sizing:border-box"><div style="margin:0 auto 10px">Would you pay US$29 for a second review of up to 20 flagged variants and one recheck? &nbsp; <button type="button" data-fcl-vote style="font:600 14px/1.5 system-ui;color:#153b37;background:#e1f7ed;border:1px solid #80bbaa;padding:6px 12px;border-radius:7px">Yes · vote only, no purchase</button></div>
+    <details><summary style="cursor:pointer">Files stay on this device · Usage counts &amp; opt-out</summary>
+    <div style="margin:10px 0">We send the tool, referral category or tutorial code, action counts and a temporary random code to Google Apps Script. No files, names, edits, amounts or full URLs are sent. Google receives normal connection data. This tab starts a new session after 30 minutes of inactivity. We keep daily totals and use a temporary cache to avoid duplicates. Offline kits do not report activity.</div>
+    <button data-fcl-stop type="button" style="background:transparent;border:1px solid currentColor;color:inherit;font:inherit;padding:5px 10px">Stop counting in this tab</button></details></div>
+    <script data-online-only data-tool="variants" src="../meter.js?v=a865964255"></script></body>
+</html>
