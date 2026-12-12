@@ -48,6 +48,16 @@ p{margin:0;overflow-wrap:anywhere}
 h2{font-size:23px;letter-spacing:-.8px;margin:0}
 #totals{font-size:16px;font-weight:600}
 #coverage{font-size:14px;color:var(--muted);margin:5px 0 14px}
+#groups{display:flex;gap:0;flex-wrap:wrap;border-top:1px solid var(--line);margin:4px 0 0}
+#groups button{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:9px;border:0;border-radius:0;padding:13px 12px;color:var(--muted);font-size:14px}
+#groups button+button{border-left:1px solid var(--line)}
+#groups strong{font:700 23px/1 Georgia,serif;color:var(--ink);font-variant-numeric:tabular-nums}
+#groups [data-key="first"] strong{color:var(--red)}
+#groups [aria-pressed=true],#groups [aria-pressed=true]:hover{background:var(--green);color:white}
+#groups [aria-pressed=true] strong{color:var(--gold)}
+#groups button:focus-visible{outline-offset:-3px}
+#groupNote{font-size:14px;color:var(--muted);padding:1px 14px 13px 0}
+#downloadHint{margin-top:9px;color:var(--muted);font-size:13px}
 .workspace{display:grid;grid-template-columns:minmax(0,1.91fr) minmax(315px,1fr);align-items:start;border-top:2px solid var(--ink);border-bottom:1px solid var(--ink)}
 .list{min-width:0}
 .toolbar{padding:14px 14px 14px 0;display:flex;gap:8px;flex-wrap:wrap}
@@ -113,6 +123,11 @@ footer{padding-top:16px;border-top:1px solid var(--line);font-size:14px;color:va
  .toolbar>*{flex:1;min-width:0}
  .toolbar input[type=search]{flex-basis:100%}
  .split{gap:8px}
+ #groups{display:grid;grid-template-columns:1fr 1fr}
+ #groups button{justify-content:flex-start;gap:6px;border-bottom:1px solid var(--line);padding:11px 7px;font-size:13px;text-align:left}
+ #groups button:nth-child(odd){border-left:0}
+ #groups button:last-child:nth-child(odd){grid-column:span 2}
+ #groups strong{font-size:19px}
  #color{max-width:49%}
  aside{padding:17px 15px}
  footer{gap:10px}
@@ -134,9 +149,10 @@ footer{padding-top:16px;border-top:1px solid var(--line);font-size:14px;color:va
 <div role="alert" class="warn" hidden id="error"></div>
 <div class="split">
 <div class="row"><span id="source"></span><span id="totals" role="status"></span></div>
-<button id="download">Download checklist ↓</button>
+<button id="download" aria-describedby="downloadHint">Download checklist ↓</button>
 </div>
 <p id="coverage"></p>
+<div id="groups" role="group" aria-label="Filter by review group"></div>
 <div class="workspace">
 <section class="list" aria-label="Variants">
 <div class="toolbar">
@@ -144,6 +160,7 @@ footer{padding-top:16px;border-top:1px solid var(--line);font-size:14px;color:va
 <select aria-label="Filter variants" id="filter"></select>
 <select aria-label="Color option" id="color"></select>
 </div>
+<p id="groupNote" role="status" hidden></p>
 <div class="thead" aria-hidden="true"><span>Product / SKU</span><span>Options</span><span>Finding</span></div>
 <div id="results"></div>
 <div class="split" id="pager"><small id="count"></small><div class="row"><button id="back">Previous</button><button id="next">Next</button></div></div>
@@ -153,6 +170,19 @@ footer{padding-top:16px;border-top:1px solid var(--line);font-size:14px;color:va
 <div id="preview" hidden><button class="plain" id="pick">Match local photos by filename</button><input id="photos" type="file" multiple hidden accept="image/jpeg,image/png,image/webp"><p id="previewStatus" class="hint"></p></div>
 </aside>
 </div>
+<p id="downloadHint">The checklist includes every flagged row and its review group, even when filters are on. Keep it private and never import it into Shopify.</p>
+<section data-online-only id="review" aria-label="Optional review" style="margin:22px 0 8px;border-block:1px solid var(--line);padding:19px 0">
+        <div class="split">
+        <div style="max-width:65ch">
+        <div class="cap">Optional review · US$29 per batch</div>
+        <h2 style="font:700 24px/1.2 Georgia,serif;letter-spacing:-.5px;margin:5px 0 7px">Which photos actually need attention?</h2>
+        <p>For one Shopify import of up to 500 variants, we can review up to 20 flagged rows, explain what to verify and recheck once after edits.</p>
+        </div>
+        <div><a id="askReview" href="https://docs.google.com/forms/d/e/1FAIpQLScnicIllZWoFTsNGMU7F14rqNFVHDFlJYoWZUTJJZWRKHEsNw/viewform?usp=publish-editor" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:var(--green);color:white;text-decoration:none;font-weight:650;border-radius:6px;padding:10px 16px">Ask about a review ↗</a>
+        <p class="hint" style="margin-top:6px">Google Forms · Email and issue only<br>No upload, booking or payment.</p></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;margin-top:12px"><small>Would you pay US$29 for this?</small><button type="button" data-fcl-vote style="font-size:13px;padding:5px 9px">Yes · vote only, no reply</button></div>
+        </section>
 <details>
 <summary>How to read the checks and fix a variant</summary>
 <p>Export your products from Shopify. Open the latest file first. Optionally compare the same products with an earlier export or your intended import. Use comma-separated UTF-8 files up to 10 MiB each. Opening a new latest export clears the original and photo selection.</p>
@@ -341,6 +371,23 @@ function audit(latest,original,choice){
  return {rows,skipped:now.skipped,oldSkipped:old?.skipped||0}
 }
 let latest,original,isDemo,report,current,visible=[],page=0;
+const groupLabels={first:'Check first',match:'Match rows',shared:'Shared photos',file:'File changes',query:'URL parameters'};
+const groupHelp={
+ first:'Start with changed files shared across colors, missing assignments and invalid links. Confirm the photo before editing.',
+ match:'Compare product handles, options and export scope first. A renamed product can look like both a new and a missing row.',
+ shared:'Compare neighboring colors. A shared photo can be intentional. These rows may explain another variant’s flag.',
+ file:'A filename, host or path changed. Check the source photos before making a correction.',
+ query:'Only the part after the question mark changed. Version or crop parameters can change the image. Spot-check the photo.'
+};
+function reviewGroup(r){
+ const has=k=>r.flags.includes(k);
+ if(!r.flags.length)return '';
+ if(['duplicate','partial','baseline','missing','added'].some(has))return 'match';
+ if(['lost','blank','format'].some(has)||(has('changed')&&has('shared')))return 'first';
+ if(has('shared'))return 'shared';
+ if(r.flags.length===1&&has('url')&&r.before&&r.img.split('?')[0]===r.before.img.split('?')[0])return 'query';
+ return 'file'
+}
 const photos=new Map(),blobs=[];
 const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
 const findings={
@@ -381,7 +428,10 @@ function picture(title,r){
  return frame
 }
 function action(r){
- if(!r.nr||r.flags.includes('duplicate')||r.flags.includes('partial'))return 'Compare coverage and option names in both files before editing the product.';
+ if(r.group==='query')return groupHelp.query;
+ if(r.group==='first'&&r.flags.includes('shared'))return 'Check '+r.color+' against '+r.sharedWith+' in the original catalog. Both colors now use this file. Verify this size first.';
+ if(r.group==='shared')return 'Check the other color before editing. This row may already have the intended photo.';
+ if(r.group==='match')return groupHelp.match;
  if(!r.flags.length)return 'Spot-check the storefront after selecting the exact color and size.';
  if(!r.img&&isURL(r.before?.img||''))return 'Check the original photo, then reassign it to this variant if it still matches.';
  if(r.candidate)return 'A sibling in this color uses '+(filename(r.candidate)||'one URL')+'. Check that photo before assigning it here.';
@@ -430,7 +480,11 @@ function list(){
 }
 function filter(){
  const q=norm($('query').value),f=$('filter').value;
- visible=report.rows.filter(r=>(f==='all'||(f==='flags'?r.flags.length:r.flags.includes(f)))&&(!q||norm([r.p.handle,r.p.name,r.sku,r.color,r.other,filename(r.img)].join(' ')).includes(q)));
+ const group=f.startsWith('group:')?f.slice(6):'';
+ for(const b of $('groups').children)b.setAttribute('aria-pressed',String(b.dataset.key===(group||f)));
+ $('groupNote').hidden=!group;
+ $('groupNote').textContent=groupHelp[group]||'';
+ visible=report.rows.filter(r=>(group?r.group===group:f==='all'||(f==='flags'?r.flags.length:r.flags.includes(f)))&&(!q||norm([r.p.handle,r.p.name,r.sku,r.color,r.other,filename(r.img)].join(' ')).includes(q)));
  page=0;current=visible[0];list()
 }
 function compute(){
@@ -446,6 +500,23 @@ function compute(){
  $('coverage').textContent=skipped.join(' · ');
  $('download').disabled=!count;
  const f=$('filter');f.replaceChildren(new Option('Needs review ('+count+')','flags'),new Option('All rows ('+report.rows.length+')','all'));
+ const groups=$('groups'),counts={};
+ groups.replaceChildren();
+ for(const r of report.rows){
+  r.group=reviewGroup(r);
+  if(r.group)counts[r.group]=(counts[r.group]||0)+1
+ }
+ groups.hidden=!count;
+ for(const [id,title] of Object.entries({flags:'All flagged',...groupLabels})){
+  const n=id==='flags'?count:counts[id];
+  if(!n)continue;
+  const value=id==='flags'?id:'group:'+id;
+  if(id!=='flags')f.add(new Option(title+' ('+n+')',value));
+  const b=make('button');b.type='button';b.dataset.key=id;
+  b.append(make('strong','',n),make('span','',title));
+  b.onclick=()=>{f.value=value;filter()};
+  groups.append(b)
+ }
  for(const [id,title] of Object.entries(labels)){
   const n=report.rows.filter(r=>r.flags.includes(id)).length;
   if(n)f.add(new Option(title+' ('+n+')',id))
@@ -516,8 +587,8 @@ function save(name,text){
  const a=make('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
 }
 function checklist(){
- const rows=[['Latest CSV record','Original CSV record','Product handle','SKU label','Color','Other options','Findings','Latest filename','Original filename','Review only - do not import']];
- for(const r of report.rows)if(r.flags.length)rows.push([r.nr||'',r.before?.nr||'',r.p.handle,r.sku,r.color,r.other,r.flags.map(k=>labels[k]).join(' / '),filename(r.img),filename(r.before?.img||''),action(r)]);
+ const rows=[['Latest CSV record','Original CSV record','Product handle','SKU label','Color','Other options','Findings','Latest filename','Original filename','Review only - do not import','Review group']];
+ for(const r of report.rows)if(r.flags.length)rows.push([r.nr||'',r.before?.nr||'',r.p.handle,r.sku,r.color,r.other,r.flags.map(k=>labels[k]).join(' / '),filename(r.img),filename(r.before?.img||''),action(r),groupLabels[r.group]]);
  return csv(rows,true)
 }
 function trackList(){if(isDemo||latest.practice||original?.practice){window.dispatchEvent(new CustomEvent('fcl',{detail:'sample'}));}else{window.dispatchEvent(new CustomEvent('fcl',{detail:'download'}));}}
@@ -526,7 +597,7 @@ $('demoNow').onclick=()=>save('demo-latest.csv',demo(false));
 $('demoOld').onclick=()=>save('demo-original.csv',demo(true));
 start();
 </script>
-<nav data-online-only style="text-align:center;padding:11px 15px;font:600 15px/1.65 system-ui"><a style="color:inherit" href="../">All File Check Lab tools</a></nav><script data-online-only>(()=>{window.addEventListener('lab-edit',()=>{window.dispatchEvent(new CustomEvent('fcl',{detail:'edited'}));},{once:true});document.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest?.('#demoNow,#demoOld,#reset')){window.dispatchEvent(new CustomEvent('fcl',{detail:'sample'}));}});})();</script><div data-online-only style="margin:0 auto;padding:12px 14px 20px;max-width:720px;text-align:center;font:14px/1.55 system-ui;overflow-wrap:anywhere;box-sizing:border-box"><div style="margin:0 auto 10px">Would you pay US$29 for a second review of up to 20 flagged variants and one recheck? &nbsp; <button type="button" data-fcl-vote style="font:600 14px/1.5 system-ui;color:#153b37;background:#e1f7ed;border:1px solid #80bbaa;padding:6px 12px;border-radius:7px">Yes · vote only, no purchase</button></div>
+<nav data-online-only style="text-align:center;padding:11px 15px;font:600 15px/1.65 system-ui"><a style="color:inherit" href="../">All File Check Lab tools</a></nav><script data-online-only>(()=>{window.addEventListener('lab-edit',()=>{window.dispatchEvent(new CustomEvent('fcl',{detail:'edited'}));},{once:true});document.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest?.('#demoNow,#demoOld,#reset')){window.dispatchEvent(new CustomEvent('fcl',{detail:'sample'}));}});})();</script><div data-online-only style="margin:0 auto;padding:12px 14px 20px;max-width:720px;text-align:center;font:14px/1.55 system-ui;overflow-wrap:anywhere;box-sizing:border-box">
     <details><summary style="cursor:pointer">Files stay on this device · Usage counts &amp; opt-out</summary>
     <div style="margin:10px 0">We send the tool, referral category or tutorial code, action counts and a temporary random code to Google Apps Script. No files, names, edits, amounts or full URLs are sent. Google receives normal connection data. This tab starts a new session after 30 minutes of inactivity. We keep daily totals and use a temporary cache to avoid duplicates. Offline kits do not report activity.</div>
     <button data-fcl-stop type="button" style="background:transparent;border:1px solid currentColor;color:inherit;font:inherit;padding:5px 10px">Stop counting in this tab</button></details></div>
