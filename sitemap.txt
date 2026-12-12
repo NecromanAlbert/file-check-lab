@@ -1,0 +1,11 @@
+https://necromanalbert.github.io/file-check-lab/csv/
+https://necromanalbert.github.io/file-check-lab/demo/
+https://necromanalbert.github.io/file-check-lab/excel/
+https://necromanalbert.github.io/file-check-lab/fliptrack/
+https://necromanalbert.github.io/file-check-lab/
+https://necromanalbert.github.io/file-check-lab/invoice/
+https://necromanalbert.github.io/file-check-lab/orbit/
+https://necromanalbert.github.io/file-check-lab/pendulum/
+https://necromanalbert.github.io/file-check-lab/photos/
+https://necromanalbert.github.io/file-check-lab/stick/
+https://necromanalbert.github.io/file-check-lab/variants/

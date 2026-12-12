@@ -4,6 +4,8 @@
 
 ## Two sizes. One shirt. Why did the color change?
 
+[Get the offline checker, two CSVs and sample photos](https://github.com/NecromanAlbert/file-check-lab/releases/tag/variant-images-v1.0.0) · [Watch the walkthrough](https://youtu.be/18Wyt3VnFwc)
+
 In the sample catalog, a coral shirt in size S switches to the navy photo after a CSV import. Size M loses its image. Both colors still exist in the product gallery.
 
 [![Demo with one variant pointing to two different product photos](variants/preview.jpg)](https://necromanalbert.github.io/file-check-lab/variants/?via=github)

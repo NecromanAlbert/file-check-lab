@@ -13,7 +13,7 @@
   if(query.has('qa')) write('qa',query.get('qa'));
   const test = query.get('qa')||read('qa');
   const q = +(test === 'proof');
-  const campaigns = 'variant_video github google bing duckduckgo indexnow kipfound directory shopify reddit hn social referral newsletter'.split(' ');
+  const campaigns = 'variant_video yt_profile github google bing duckduckgo indexnow kipfound directory shopify reddit hn social referral newsletter'.split(' ');
   const tag = [...videos,...campaigns].includes(query.get('via')) ? query.get('via') : null;
   let source='direct';
   try {
