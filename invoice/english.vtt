@@ -1,0 +1,162 @@
+WEBVTT
+
+00:00.160 --> 00:02.350
+How much is still due on this invoice?
+
+00:02.890 --> 00:04.870
+Eight hundred and fifty dollars, right?
+
+00:05.000 --> 00:07.450
+So why did my script
+pick up twelve hundred?
+
+00:07.520 --> 00:10.330
+That's three hundred and fifty dollars
+too much.
+
+00:10.550 --> 00:14.710
+Now watch what happens when I run
+the very same script on this other file.
+
+00:15.250 --> 00:17.880
+Eight fifty. Can you spot the difference?
+
+00:18.480 --> 00:20.970
+I made both of these sample invoices.
+
+00:21.110 --> 00:23.480
+The cover costs eight hundred dollars.
+
+00:23.600 --> 00:26.150
+The illustrations add
+another four hundred.
+
+00:26.300 --> 00:29.060
+Take off the three hundred and fifty
+already paid,
+
+00:29.060 --> 00:30.710
+and that leaves eight fifty.
+
+00:30.890 --> 00:34.480
+I'll slide one page over the other.
+Did anything move?
+
+00:35.000 --> 00:37.680
+I even had the computer
+compare every pixel.
+
+00:37.860 --> 00:40.510
+At this resolution,
+the difference is zero.
+
+00:40.570 --> 00:44.540
+So let's stop looking at the page,
+and see what the script actually reads.
+
+00:44.610 --> 00:45.870
+Here's my rule.
+
+00:45.870 --> 00:49.160
+Find the words balance due,
+then take the next dollar amount.
+
+00:49.370 --> 00:52.930
+On the file that worked,
+the text comes out one row at a time.
+
+00:53.120 --> 00:54.670
+Subtotal, twelve hundred.
+
+00:54.670 --> 00:56.460
+Already paid, three fifty.
+
+00:56.600 --> 00:58.290
+Balance due, eight fifty.
+
+00:58.340 --> 00:59.790
+Just what we expected.
+
+00:59.935 --> 01:02.075
+Now watch the file that failed.
+
+01:02.215 --> 01:05.145
+Subtotal. Already paid. Balance due.
+
+01:05.145 --> 01:06.775
+And what's the very next thing?
+
+01:07.285 --> 01:09.845
+Twelve hundred dollars.
+That's the subtotal!
+
+01:09.965 --> 01:11.415
+When I made this file,
+
+01:11.415 --> 01:14.785
+I wrote all three labels first,
+then all three amounts.
+
+01:14.965 --> 01:19.265
+The page tells each piece of text
+where to go, so it still looks perfect.
+
+01:19.445 --> 01:22.735
+My rule assumes the next
+number belongs to that label.
+
+01:22.975 --> 01:24.735
+In this file, it doesn't.
+
+01:24.735 --> 01:26.045
+Here's the change.
+
+01:26.225 --> 01:29.855
+In my reader, I switch
+the sort option from false to true.
+
+01:30.055 --> 01:34.225
+That asks it to use the positions
+on the page to work out the reading order.
+
+01:34.415 --> 01:36.375
+Let's run the same file again.
+
+01:36.475 --> 01:39.025
+There's balance due,
+right next to eight fifty.
+
+01:39.135 --> 01:40.945
+Both files now pass.
+
+01:41.115 --> 01:43.405
+A second reader gets the same answer.
+
+01:43.565 --> 01:46.355
+But that only proves
+it works on these samples.
+
+01:46.415 --> 01:48.455
+So here's a test worth keeping.
+
+01:48.635 --> 01:51.445
+Imagine the customer
+hadn't paid anything yet.
+
+01:51.625 --> 01:54.805
+The subtotal and the balance
+would both be twelve hundred.
+
+01:54.995 --> 01:57.295
+Even the broken rule would pass.
+
+01:57.525 --> 01:59.965
+Use an invoice with a partial payment,
+
+01:59.965 --> 02:03.405
+and check the result against
+the amount you worked out by hand.
+
+02:03.585 --> 02:07.025
+That's how we caught the extra
+three hundred and fifty dollars.

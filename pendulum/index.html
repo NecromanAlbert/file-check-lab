@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pendulum wave • File Check Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#081020;color:#e8f5ff;font:16px/1.6 system-ui,sans-serif}main{max-width:1920px;margin:auto}
+canvas{display:block;width:100%;height:auto;outline:none;touch-action:pan-y;cursor:default}
+footer{color:#abc1d7;max-width:1120px;padding:24px 5%;margin:auto}summary{cursor:pointer;color:#c0f9f5}a{color:#6df1e1}h1{font-size:23px}
+button,select{border:1px solid #465e76;border-radius:8px;padding:10px;background:#12263e;color:#f4fbff;font:inherit}button:focus-visible,summary:focus-visible{outline:3px solid #ffc43e}button{cursor:pointer}button:hover{background:#2a496c}
+.compact{display:none;gap:8px;flex-wrap:wrap;padding:12px}input{width:100%;accent-color:#48eed5}
+@media(max-width:860px){.compact{display:flex}main{padding-top:10px}.desktop{display:none}footer{font-size:14px}}
+dialog{width:min(440px,91vw);border:1px solid #465e76;border-radius:16px;background:#0b192b;color:#e8f5ff;padding:24px}dialog::backdrop{background:#031026a8}
+dialog h2{margin:0;font-size:23px}progress{width:100%;accent-color:#58e4cf}#loopNote{color:#ffd965;font-size:14px}dialog section{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:20px}
+#stopVideo{margin-left:auto;padding:8px 18px}
+</style><main>
+<canvas id="scene" width="1920" height="1080" aria-label="Interactive 3D pendulum wave. Keyboard controls below."></canvas>
+<section id="small" class="compact"><button data-action="play">Play / pause</button><button data-action="reset">Reset</button>
+<select id="model" aria-label="Motion model"><option>Wave</option><option>Equal steps</option><option>One speed</option></select>
+<select id="path" aria-label="Path"><option>Arc</option><option>Slide</option></select>
+<select id="cam" aria-label="Camera"><option>Studio</option><option>Front</option><option>End</option><option>Overhead</option></select><button data-action="less">− 2 s</button><button data-action="more">+ 2 s</button><button data-action="baseDown">− 1 trip</button><button data-action="baseUp">+ 1 trip</button><button data-action="numbers">Numbers</button><button data-action="pickPrev">Previous ball</button><button data-action="pickNext">Next ball</button><button data-action="save">Save still</button><button data-action="video">Export video</button>
+<input id="scrub" type="range" min="0" max="24" step="0.01" aria-label="Playhead"><output id="readout"></output></section>
+<dialog id="exportPanel" aria-labelledby="exportTitle">
+<h2 id="exportTitle">Export clean video</h2>
+<p id="exportStatus" role="status"></p><progress id="progress" aria-label="Video rendering"></progress>
+<p id="loopNote" hidden>Equal steps exports the selected duration. Use Wave or One speed for a seamless loop.</p>
+<section><a id="saveLink" hidden>Download WebM again</a><button id="stopVideo">Cancel</button></section>
+</dialog>
+<footer>
+<details><summary>How to edit, record and reuse this project</summary>
+<h1>Make the wave your own</h1>
+<p>Save this single HTML file, then open it in a modern browser. It has no external libraries. Edit the source in a text editor and reload to see changes. Find <code>function pendulum</code> to change the motion or <code>const paint</code> to change the palette. For a side-by-side experiment, duplicate the file first.</p>
+<p>Press Space to play or pause, ← and → to step one frame, 1–4 to change cameras, M to change the timing model, A to switch the path, [ and ] to adjust loop length, and − or + to adjust trips. Press N to show the numbers, comma or period to select a ball and R to reset. Press C to enter or leave clean view. On a phone, tap the scene in clean view to return.</p>
+<p><b>Export video</b> or V saves the full selected interval from frame zero as a silent, clean 1080p WebM at 30 fps in recent desktop Chrome or Edge. Wave and One speed make seamless loops. Equal steps runs for the selected duration and may end on a different pose.</p>
+<p>Use <b>Save still</b> or S for a clean 1920 × 1080 PNG. If video export is unavailable, record the canvas in Clean view with a screen recorder. For frame-by-frame capture, <code>window.drawFrame(0)</code> shows frame zero. At 30 fps a 24-second cycle ends on frame 719. The following frame repeats the start.</p>
+<p>Small-angle model with a fixed twelve-degree release, constant gravity and no drag. The overhead view hides the support bar and uses orthographic projection. Dragging the clock pauses playback. A first trip count of thirteen reverses the halfway zigzag. Equal steps spaces the lengths linearly between the two outside bobs. Slide deliberately breaks the fixed-length constraint.</p>
+<p>Original example by File Check Lab. You may use, adapt and redistribute the original code and rendered graphics, including commercially. Provided as is, without warranty. No attribution required.</p>
+</details><p class="desktop">Space to pause &nbsp; · &nbsp; 1–4 cameras &nbsp; · &nbsp; C clean view &nbsp; · &nbsp; S save a still &nbsp; · &nbsp; V export video &nbsp; · &nbsp; R reset</p>
+</footer></main>
+<script>
+'use strict';
+const canvas=document.getElementById('scene');let ctx=canvas.getContext('2d',{alpha:false});
+function surface(w,h){let v=document.createElement('canvas');v.width=w;v.height=h;return v}
+// MODEL_BEGIN
+const PI=Math.PI, C=Math.cos, S=Math.sin, max=Math.max,min=Math.min, TAU=2*PI;
+const paint=['#ffca27','#ff951b','#fb6230','#ff3758','#ec348b','#a250f0','#7267fe','#387ff9','#14bcff','#00e8cf','#3adea8','#ff4da6'];
+const ink='#f6faff',sub='#a0b7d9',mint='#58e4cf',gold='#ffd965',coral='#ff6b6c',mid='#172942',dim='#122036';
+const viewNames=['Studio','Front','End','Overhead'];
+const state=()=>({t:0,T:24,base:12,mode:0,slide:false,cam:0,play:true,numbers:false,id:1,clean:false});
+const clamp=(x,a=0,b=1)=>max(a,min(b,x)), lerp=(x,y,u)=>x+(y-x)*u;
+let st=state(),hot=[],hover='',bgCache=null;
+const gravity=9.81;
+function pendulum(i, s, t=s.t) {
+  const period=s.T/(s.base+i);
+  const lengthFor=n=>gravity*(s.T/(TAU*n))**2;
+  let L=lengthFor(s.base+i);
+  if (s.mode===1) L=lerp(lengthFor(s.base),lengthFor(s.base+11),i/11);
+  const trip=s.mode===2 ? s.T/s.base : s.mode===1 ? TAU*Math.sqrt(L/gravity) : period;
+  const angle=(12*PI/180)*C(TAU*t/trip);
+  const x=(i-5.5)*.115;
+  const drop=s.slide?L:L*C(angle);
+  const z=L*S(angle);
+  return {i,x,y:drop,z,L,angle,trip,cycles:s.T/trip,distance:Math.hypot(drop,z)};
+}
+// Studio graphics. Coordinates are in meters. Y increases down from the support beam.
+function path(points){ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(let k=1;k<points.length;k++)ctx.lineTo(points[k][0],points[k][1])}
+function stroke(points,color,w=2){path(points);ctx.strokeStyle=color;ctx.lineWidth=w;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke()}
+function fill(points,color){path(points);ctx.closePath();ctx.fillStyle=color;ctx.fill()}
+function rect(x,y,w,h,color,r=0){ctx.fillStyle=color;if(!r)return ctx.fillRect(x,y,w,h);ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+function circ(x,y,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill()}
+function ring(x,y,r,color,w=3){ctx.strokeStyle=color;ctx.lineWidth=w;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke()}
+function text(x,y,value,sz=36,col=ink,align='left',weight=700,font='Segoe UI'){
+  ctx.fillStyle=col;ctx.font=weight+' '+sz+'px "'+font+'",Arial,sans-serif';ctx.textBaseline='middle';ctx.textAlign=align;ctx.fillText(String(value),x,y)
+}
+function mono(x,y,t,size=28,col=mint,al='left'){text(x,y,t,size,col,al,700,'Consolas')}
+function grad(x,y,a,b,...colors){let g=ctx.createLinearGradient(x,y,a,b);colors.forEach((c,i)=>g.addColorStop(i/(colors.length-1),c));return g}
+const sprites=new Map();
+function ballSprite(i){
+  if(sprites.has(i))return sprites.get(i);
+  let size=256, v=surface(size,size),c=v.getContext('2d'),img=c.createImageData(size,size),data=img.data;
+  const rgb=paint[i].slice(1).match(/../g).map(h=>parseInt(h,16));
+  for(let b=0;b<size;b++)for(let a=0;a<size;a++){
+    const x=(a+.5)*2/size-1,y=(b+.5)*2/size-1,r2=x*x+y*y;
+    if(r2>1)continue;
+    const z=Math.sqrt(1-r2),wx=x+.32,wy=y+.48;
+    const spread=Math.exp(-4*(wx*wx+wy*wy)),sky=max(0,-.52*y-.28*x+.61*z),sp=Math.exp(-38*(wx*wx+wy*wy));
+    const rim=(1-z)**2, strip=clamp(1-Math.hypot((wx+.04)/.285,(wy+.06+.31*wx)/.088)**4);
+    const side=clamp(1-((x-.76-.13*y)**2/.0018 + (y+.13)**2/.17)**2);
+    const heel=Math.exp(-100*(z-.35)**2)*max(0,y-.14);
+    const spec=.68*strip+.5*side+.28*sp+.09*spread;
+    let offset=(a+b*size)*4;
+    for(let j=0;j<3;j++)data[offset+j]=rgb[j]*(.24+.98*sky+.14*spread+heel*.43)+[78,144,186][j]*(rim+.08*max(y,0))+255*spec;
+    data[offset+3]=min(255,(1-r2)*18000);
+  }
+  c.putImageData(img,0,0);sprites.set(i,v);return v
+}
+function backdrop(){
+  if(!bgCache){
+    bgCache=surface(1920,1080);const b=bgCache.getContext('2d');
+    let g=b.createRadialGradient(810,445,10,810,445,1240);
+    g.addColorStop(0,'#294569');g.addColorStop(.57,'#142745');g.addColorStop(1,'#060e1c');b.fillStyle=g;b.fillRect(0,0,1920,1080);
+    let l=b.createLinearGradient(0,0,0,1080);l.addColorStop(0,'#06112577');l.addColorStop(.4,'#10192e00');l.addColorStop(1,'#05101eb0');b.fillStyle=l;b.fillRect(0,0,1920,1080)
+  }
+  ctx.drawImage(bgCache,0,0)
+}
+function metal(a,b,w,brass=false){
+  let [x,y]=a,dx=b[0]-x,dy=b[1]-y,l=Math.hypot(dx,dy);
+  if(l<1)return circ(x,y,w*.5,'#8da7ba');
+  let u=dy/l*w*.5,v=-dx/l*w*.5;if(v>0){u=-u;v=-v}
+  const g=grad(x+u,y+v,x-u,y-v,...(brass?['#fdec9b','#fff9d1','#e1a742','#8b4916','#f9ae42']:['#8099b3','#f5ffff','#b5ccdf','#68809e','#334964','#819bb6']));
+  stroke([a,b],'#081323',w+2);stroke([a,b],g,w)
+}
+function ell(x,y,w,h,c){ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,TAU);ctx.fill()}
+function object(s,x0,y0,w,h,opt={}){
+  ctx.save();ctx.beginPath();ctx.rect(x0,y0,w,h);ctx.clip();
+  const balls=Array.from({length:12},(_,i)=>pendulum(i,s));
+  const H=balls[0].L+.12;
+  let a=opt.az??[.54,0,PI*.5,0][s.cam],b=opt.el??[.45,0,0,PI*.5][s.cam];
+  let single=opt.only?.length===1, overhead=b>1.435, ca=C(a),sa=S(a), cb=C(b),sb=S(b);
+  let target=opt.target||[0,(H-.08)*.5,0];
+  let spanX=1.58*Math.abs(ca)+.75*Math.abs(sa),spanY=(H+.13)*cb+sb*(1.58*Math.abs(sa)+.75*Math.abs(ca));
+  let k=min(w/spanX,h/spanY)*.95;
+  if(single&&!opt.target){target=[balls[opt.only[0]].x,H*.448,0];k=min(h/(H+.02),w/.64)*.94}
+  k=opt.k??k*(opt.zoom||1);
+  function p(x,y,z){let dx=x-target[0],dy=y-target[1],dz=z-target[2],d=dx*sa+dz*ca;return [x0+w*.5+(dx*ca-dz*sa)*k,y0+h*.5+(dy*cb+d*sb)*k,d*cb-dy*sb]}
+  const rad=.042*k;
+  if(!opt.nogrid){
+    for(let i=-12;i<=12;i++){
+      stroke([p(i*.125,H,-1.42),p(i*.125,H,1.42)],i===0?'#a3bfd424':'#a3bfd412',1.45);
+      stroke([p(-1.58,H,i*.125),p(1.58,H,i*.125)],i===0?'#a3bfd42a':'#a3bfd412',1.45);
+    }
+  }
+  const selected=balls.filter(j=>!opt.only||opt.only.includes(j.i));
+  const r=opt.radius||rad;
+  if(!single&&!overhead&&!opt.noframe){
+    for(let side of [-.76,.76]){
+      let a=p(side,H,-.34),c=p(side,H,.34),q=p(side,-.04,0);
+      metal(a,c,k*.041);metal(a,q,k*.027);metal(q,c,k*.027);
+      for(let f of [a,c]){ell(f[0],f[1]+.01*k,.038*k,.013*k,'#101628');ell(f[0],f[1],.038*k,.012*k,'#7e97b1')}
+    }
+    metal(p(-.775,-.04,0),p(.775,-.04,0),k*.047);
+  }
+  let res={};
+  for(let j of selected){
+    let q=p(j.x,H,j.z);
+    if(!overhead&&sb>.15&&!opt.nogrid){let scale=r*(1+(H-j.y)*.9);ell(q[0],q[1],scale*1.43,scale*sb*.73,'#060d1a33');ell(q[0],q[1],scale,scale*sb*.55,'#080b1726')}
+  }
+  if(opt.link){stroke(selected.map(j=>p(j.x,j.y,j.z)),'#90f4e599',4)}
+  for(let j of selected.sort((j1,j2)=>p(j1.x,j1.y,j1.z)[2]-p(j2.x,j2.y,j2.z)[2])){
+    let pivot=p(j.x,0,0),tip=p(j.x,j.y,j.z);
+    res[j.i]={tip,pivot,r,p,k,j};
+    if(opt.dim&& !opt.dim.includes(j.i))ctx.globalAlpha=.27;
+    if(opt.arc){
+      const arc=Array.from({length:61},(_,i)=>p(j.x,j.L*C((i-30)*.007),j.L*S((i-30)*.007)));
+      ctx.setLineDash([8,10]);stroke(arc,'#8feadbcc',3);ctx.setLineDash([]);
+      if(opt.slideMark)stroke([p(j.x,j.L,-j.L*.208),p(j.x,j.L,j.L*.208)],coral,3)
+    }
+    if(!overhead){
+      const g=p(j.x,-.04,0);
+      metal(g,pivot,max(6,k*.014),true);
+      circ(...pivot.slice(0,2),max(5,k*.011),'#fff5ca');
+      stroke([pivot,tip],'#101628aa',max(3,k*.0045));
+      stroke([pivot,tip],grad(pivot[0],pivot[1],tip[0],tip[1],'#c9d2e8','#faf6eb','#95b6d3'),max(1.8,k*.0029));
+      const q=p(j.x,j.y-.044*C(j.angle),j.z-.044*S(j.angle));
+      ring(q[0],q[1],max(3,r*.164),'#fae0a6',max(2,r*.07));
+    }else{
+      if(opt.tracks!==false){stroke([p(j.x,0,-j.L*.208),p(j.x,0,j.L*.208)],'#9fcbd941',3);
+      circ(pivot[0],pivot[1],4,'#c1deee99')}
+    }
+    ctx.drawImage(ballSprite(j.i),tip[0]-r,tip[1]-r,r*2,r*2);
+    if(s.numbers && j.i===s.id || opt.ring===j.i)ring(tip[0],tip[1],r+7,mint,3);
+    ctx.globalAlpha=1
+  }
+  ctx.restore();return res
+}
+function ui(s){
+  hot=[];backdrop();
+  if(s.clean){object(s,0,0,1920,1080);return}
+  function btn(id,x,y,w,h,title,picked=false,size=26){
+    let over=hover===id;hot.push({id,x,y,w,h});
+    rect(x,y,w,h,picked?mint:over?'#385775':'#243952',13);
+    text(x+w*.5,y+h*.48,title,size,picked?'#09222c':ink,'center');
+  }
+  function label(y,str){mono(1414,y,str,23,sub)}
+  rect(1370,20,528,1040,'#0a182b',28);
+  for(let i=0;i<3;i++){
+    let m=24*S(.74+i*.86);
+    stroke([[57+i*23,49],[57+i*23+m*.55,88]],sub,2);
+    circ(57+i*23+m*.55,88,10,paint[i*3])
+  }
+  text(146,70,'Pendulum wave',39);
+  mono(146,114,'FILE CHECK LAB',20,mint);
+  btn('video',690,48,227,60,'Export video',true);
+  btn('clean',930,48,197,60,'Clean view');
+  btn('save',1140,48,180,60,'Save still');
+  object(s,44,143,1288,735,{});
+  if(s.cam===3)text(689,804,'Support hidden to reveal the swing',24,sub,'center',500);
+  text(1412,82,'Motion',41);btn('reset',1739,49,115,57,'Reset',false,23);
+  const mod=['Wave','Equal steps','One speed'];
+  label(162,'TIMING');
+  [124,160,145].forEach((w,i)=>btn('m'+i,[1410,1544,1714][i],191,w,61,mod[i],s.mode===i,24));
+  label(296,'PATH');
+  btn('arc',1410,327,219,59,'Arc',!s.slide);btn('slide',1640,327,219,59,'Slide',s.slide);
+  label(429,'CAMERA');
+  viewNames.forEach((v,i)=>btn('cam'+i,1410+230*(i%2),457+69*Math.floor(i/2),219,59,v,i===s.cam));
+  for(let [i,y,v] of [['Loop',636,s.T+' s'],['First ball',704,s.base+' trips']]){
+    text(1412,y,i,27,sub,'left',600);let q=i==='Loop';
+    btn(q?'less':'baseDown',1583,y-27,54,54,'−');btn(q?'more':'baseUp',1805,y-27,54,54,'+');
+    mono(1721,y,v,27,ink,'center')
+  }
+  btn('numbers',1410,766,449,61,s.numbers?'Hide numbers':'Show numbers',s.numbers);
+  if(s.numbers){
+    let a=pendulum(s.id,s);
+    btn('pickPrev',1412,853,52,52,'‹');btn('pickNext',1805,853,52,52,'›');
+    circ(1547,878,12,paint[s.id]);text(1640,877,'Ball '+(s.id+1),26,ink,'center');
+    mono(1415,944,a.cycles.toFixed(2)+' trips',24,sub);
+    mono(1850,944,a.trip.toFixed(3)+' s / trip',24,sub,'right');
+    mono(1415,995,(a.L*100).toFixed(2)+' cm',28,mint);text(1850,995,'String length',23,sub,'right',500)
+  }else{
+    let tips=[['All balls finish a whole','number of swings per loop.'],['The gaps between successive','lengths are all the same.'],['Each swing takes as long','as the first.']][s.mode];
+    if(s.slide)tips=['A straight path stretches','the string along the way.'];
+    mono(1413,885,s.slide?'BROKEN PATH':s.mode===2?'SHARED CLOCK':'MODEL NOTE',22,s.slide?coral:gold);
+    tips.forEach((t,i)=>text(1413,940+39*i,t,27,ink,'left',500));
+  }
+  rect(42,889,1281,145,'#0b182ad9',24);
+  btn('play',68,927,144,69,s.play?'Pause':'Play',true);
+  let trackX=260,total=821,r=s.t/s.T;
+  rect(trackX,950,total,8,'#415671',4);rect(trackX,950,total*r,8,mint,4);
+  for(let f=0;f<=4;f++){
+    let a=trackX+total*f*.25;
+    circ(a,954,5,f*.25<=r?mint:sub);mono(a,994,(f*s.T*.25)+'s',21,sub,'center')
+  }
+  circ(trackX+total*r,954,14,ink);
+  hot.push({id:'clock',x:trackX,y:907,w:total,h:106});
+  mono(1284,953,s.t.toFixed(2)+' s',32,gold,'right');
+}
+function edit(s,id,r){
+  if(id==='clock'){s.t=s.T*clamp(r);s.play=false}
+  if(id==='play')s.play=!s.play;
+  if(id==='clean')s.clean=!s.clean;
+  if(id==='reset')Object.assign(s,state());
+  if(id==='numbers')s.numbers=!s.numbers;
+  if(id==='arc'||id==='slide')s.slide=id==='slide';
+  if(/^m[0-2]$/.test(id))s.mode=+id[1];
+  if(/^cam[0-3]$/.test(id))s.cam=+id[3];
+  if(id==='less'||id==='more'){s.T=clamp(s.T+(id==='more'?2:-2),18,28);s.t=min(s.T,s.t)}
+  if(id==='baseDown'||id==='baseUp')s.base=clamp(s.base+(id==='baseUp'?1:-1),10,16);
+  if(id==='pickPrev'||id==='pickNext'){s.numbers=true;s.id=(s.id+(id==='pickNext'?1:11))%12}
+  if(id==='prev'||id==='next'){s.play=false;s.t=clamp(s.t+(id==='next'?1:-1)/30,0,s.T)}
+}
+// MODEL_END
+let dragging=false,changed=false,last=performance.now(),now=0;
+const el=i=>document.getElementById(i);
+// A single silent VP9 or VP8 track. Every block timestamp comes from the frame number,
+// not the screen refresh rate. Write duration and keyframe positions for seeking.
+function webM(frames,seconds,fps,color,codec='V_VP9'){
+  const bytes=(n,width=Math.max(1,Math.ceil(Math.log2(n+1)/8)))=>{
+    const a=new Uint8Array(width);
+    for(let i=width-1;i>=0;i--){a[i]=n&255;n=Math.floor(n/256)}
+    return a
+  };
+  function element(id,...chunks){
+    const size=chunks.reduce((sum,a)=>sum+(a.size??a.byteLength),0);
+    let w=1;while(size>=2**(7*w)-1)w++;
+    const encoded=bytes(size,w);encoded[0]|=128>>(w-1);
+    return new Blob([bytes(id),encoded,...chunks])
+  }
+  const u=(id,n)=>element(id,bytes(n)),str=(id,s)=>element(id,new TextEncoder().encode(s));
+  const header=element(0x1a45dfa3,u(0x4286,1),u(0x42f7,1),u(0x42f2,4),u(0x42f3,8),str(0x4282,'webm'),u(0x4287,2),u(0x4285,2));
+  const duration=new DataView(new ArrayBuffer(8));duration.setFloat64(0,seconds*1000,false);
+  const info=element(0x1549a966,u(0x2ad7b1,1000000),str(0x4d80,'File Check Lab'),str(0x5741,'File Check Lab'),element(0x4489,duration));
+  const tag={'bt709':1,'bt470bg':5,'smpte170m':6,'iec61966-2-1':13};
+  const colorInfo=element(0x55b0,u(0x55b1,tag[color.matrix]??2),u(0x55b9,color.fullRange==null?0:color.fullRange?2:1),u(0x55ba,tag[color.transfer]??2),u(0x55bb,tag[color.primaries]??2));
+  const track=element(0x1654ae6b,element(0xae,u(0xd7,1),u(0x73c5,1),u(0x83,1),str(0x86,codec),u(0x23e383,Math.round(1e9/fps)),element(0xe0,u(0xb0,1920),u(0xba,1080),colorInfo)));
+  const clusters=[],cues=[];let offset=info.size+track.size;
+  for(let i=0;i<frames.length;){
+    const start=frames[i].ms,blocks=[];
+    do{
+      const f=frames[i++];
+      blocks.push(element(0xa3,bytes(129),bytes(f.ms-start,2),bytes(f.key?128:0),f.data));
+    }while(i<frames.length&&!frames[i].key);
+    const cluster=element(0x1f43b675,u(0xe7,start),...blocks);
+    cues.push(element(0xbb,u(0xb3,start),element(0xb7,u(0xf7,1),u(0xf1,offset))));
+    clusters.push(cluster);offset+=cluster.size
+  }
+  const segment=element(0x18538067,info,track,...clusters,element(0x1c53bb6b,...cues));
+  return new Blob([header,segment],{type:'video/webm'})
+}
+let saving=false,cancelled=false;
+const panel=el('exportPanel'),stopButton=el('stopVideo');
+panel.oncancel=e=>{if(saving){e.preventDefault();cancelled=true}};
+stopButton.onclick=()=>{if(saving)cancelled=true;else panel.close()};
+panel.onclose=()=>{const link=el('saveLink');if(link.hasAttribute('href')){const old=link.href;setTimeout(()=>URL.revokeObjectURL(old),60000);link.removeAttribute('href')}};
+async function exportVideo(){
+  if(saving||panel.open)return;
+  const scene={...st,clean:true,numbers:false};
+  const fps=30,count=scene.T*fps,frames=[],progress=el('progress'),status=el('exportStatus'),link=el('saveLink');
+  saving=true;cancelled=false;
+  panel.showModal();stopButton.textContent='Cancel';link.hidden=true;progress.hidden=false;progress.max=count;progress.value=0;
+  status.textContent='Preparing '+scene.T+' seconds from frame zero…';
+  el('loopNote').hidden=scene.mode!==1;
+  const config={codec:'vp09.00.40.08',width:1920,height:1080,framerate:fps,bitrate:6500000,latencyMode:'realtime'};
+  let encoder,fault,color={};
+  try{
+    const supported=async()=>!!window.VideoEncoder&&!!window.VideoFrame&&(await VideoEncoder.isConfigSupported(config)).supported;
+    if(!await supported())config.codec='vp8';
+    if(config.codec==='vp8'&&!await supported()){
+      status.textContent='Video export requires WebCodecs. Try current desktop Chrome or Edge on HTTPS or open the offline file. You can also record Clean view.';progress.hidden=true;return
+    }
+    const out=surface(1920,1080),g=out.getContext('2d',{alpha:false});
+    encoder=new VideoEncoder({
+      output(chunk,metadata){
+        color=metadata?.decoderConfig?.colorSpace??color;
+        const data=new Uint8Array(chunk.byteLength);chunk.copyTo(data);
+        frames.push({key:chunk.type==='key',ms:Math.round(chunk.timestamp/1000),data})
+      },
+      error(err){fault=err}
+    });
+    encoder.configure(config);
+    for(let i=0;i<count;i++){
+      if(cancelled)break;
+      if(fault)throw fault;
+      scene.t=i/fps;
+      const screen=ctx;
+      try{ctx=g;backdrop();object(scene,0,0,1920,1080)}finally{ctx=screen}
+      const timestamp=Math.round(i*1e6/fps);
+      const f=new VideoFrame(out,{timestamp,duration:Math.round((i+1)*1e6/fps)-timestamp});
+      try{encoder.encode(f,{keyFrame:i%(2*fps)===0})}finally{f.close()}
+      if(i%8===0||encoder.encodeQueueSize>=8){
+        progress.value=i+1;
+        status.textContent='Rendering '+scene.T+' s  ·  '+Math.floor((i+1)/count*100)+'%';
+        do{await new Promise(r=>setTimeout(r,8))}while(encoder.encodeQueueSize>=8&&!cancelled&&!fault)
+      }
+    }
+    if(!cancelled)await encoder.flush();
+    if(cancelled){panel.close();return}
+    if(fault||frames.length!==count||!frames[0].key||frames.some((f,i)=>f.ms!==Math.round(i*1000/fps)))throw Error('Incomplete encoding');
+    const blob=webM(frames,scene.T,fps,color,config.codec==='vp8'?'V_VP8':'V_VP9');
+    link.href=URL.createObjectURL(blob);
+    link.download='pendulum-'+['wave','equal-steps','one-speed'][scene.mode]+'-'+viewNames[scene.cam].toLowerCase()+'-'+scene.T+'s.webm';
+    progress.value=count;status.textContent='Ready · '+scene.T+' s · 1080p · 30 fps · silent WebM';
+    link.hidden=false;link.click();window.dispatchEvent(new Event('lab-export'));
+  }catch(err){
+    progress.hidden=true;status.textContent='Could not finish this video. Try desktop Chrome or Edge, or record Clean view instead.'
+  }finally{
+    if(encoder&&encoder.state!=='closed')encoder.close();
+    saving=false;stopButton.textContent='Close';last=performance.now();update()
+  }
+}
+function save(){
+  const copy=surface(1920,1080);ui({...st,clean:true});copy.getContext('2d').drawImage(canvas,0,0);ui(st);
+  copy.toBlob(b=>{if(!b)return;const a=document.createElement('a');a.download='pendulum-'+st.t.toFixed(2)+'s.png';a.href=URL.createObjectURL(b);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+    window.dispatchEvent(new Event('lab-export'))},'image/png')
+}
+function apply(id,r){
+  if(panel.open)return;
+  if(id==='video')return exportVideo();
+  if(id==='save')return save();
+  if(!changed&&!['play','clean','reset'].includes(id)){changed=true;window.dispatchEvent(new Event('lab-edit'))}
+  edit(st,id,r);last=performance.now();update()
+}
+function update(){
+  ui(window.innerWidth<=860?{...st,clean:true}:st);
+  for(let [id,value] of [['model',st.mode],['path',+st.slide],['cam',st.cam]])el(id).selectedIndex=value;
+  el('scrub').max=st.T;el('scrub').value=st.t;
+  let p=pendulum(st.id,st);
+  el('readout').textContent=st.t.toFixed(2)+' / '+st.T+' s · '+st.base+' trips'+(st.numbers?' · Ball '+(st.id+1)+' · '+p.trip.toFixed(3)+' s · '+(p.L*100).toFixed(1)+' cm':'')
+}
+function pointer(e,down=false){
+  const cr=canvas.getBoundingClientRect(),x=(e.clientX-cr.left)*1920/cr.width,y=(e.clientY-cr.top)*1080/cr.height;
+  const a=hot.find(o=>x>=o.x&&x<=o.x+o.w&&y>=o.y&&y<=o.y+o.h);
+  let h=a?.id||'';
+  if(hover!==h){hover=h;canvas.style.cursor=h||st.clean?'pointer':'default';if(!st.play)update()}
+  if(down&&st.clean){apply('clean');return}
+  if(down&&h==='clock'){canvas.setPointerCapture(e.pointerId);dragging=true}
+  if(dragging)apply('clock',(x-260)/821);else if(down&&a)apply(h)
+}
+canvas.onpointerdown=e=>pointer(e,true);canvas.onpointermove=e=>pointer(e);canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=()=>dragging=false;
+for(let b of document.querySelectorAll('button[data-action]'))b.onclick=()=>apply(b.dataset.action);
+el('scrub').oninput=e=>apply('clock',+e.target.value/st.T);
+el('model').onchange=e=>apply('m'+e.target.selectedIndex);el('path').onchange=e=>apply(e.target.selectedIndex?'slide':'arc');el('cam').onchange=e=>apply('cam'+e.target.selectedIndex);
+window.addEventListener('keydown',e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey||/INPUT|BUTTON|SUMMARY|SELECT/.test(e.target.tagName))return;
+  const id={' ':'play','1':'cam0','2':'cam1','3':'cam2','4':'cam3','m':'m'+((st.mode+1)%3),'a':st.slide?'arc':'slide','n':'numbers','c':'clean','s':'save','v':'video','r':'reset','arrowright':'next','arrowleft':'prev','[':'less',']':'more','-':'baseDown','+':'baseUp','=':'baseUp',',':'pickPrev','.':'pickNext'}[e.key.toLowerCase()];
+  if(id){e.preventDefault();apply(id)}
+});
+function frame(t){
+  if(panel.open)last=t;
+  else if(t-last>=1000/60-.2&&st.play){st.t=(st.t+max(0,t-last)*.001)%st.T;last=t;update()}
+  requestAnimationFrame(frame)
+}
+document.addEventListener('visibilitychange',()=>last=performance.now());
+window.addEventListener('resize',update);
+window.drawFrame=n=>{st.play=false;st.clean=true;st.t=((n/30)%st.T+st.T)%st.T;update()};
+update();requestAnimationFrame(frame);
+</script><nav data-online-only style="text-align:center;padding:11px 15px;font:600 15px/1.65 system-ui"><a style="color:inherit" href="../">All File Check Lab tools</a> &nbsp; · &nbsp; <a style="color:inherit" href="./project.zip" download>Download project ZIP</a></nav></html>

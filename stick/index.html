@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pose Hop · six second animation studio</title>
+<style>
+:root{color-scheme:dark;font-family:"Segoe UI",Arial,sans-serif;color:#c8d1e5;background:#101320}
+*{box-sizing:border-box}body{margin:0;display:flex;align-items:center;flex-direction:column}
+main{width:min(100%,1720px,calc((100dvh - 40px)*1.77778));position:relative}canvas{display:block;width:100%;touch-action:none;outline:0}
+input[type=text]{position:absolute;display:none;padding:.45em;border-radius:.4em;border:2px solid #bfed73;background:#121520;color:white;font:600 16px "Segoe UI",sans-serif;outline:none}
+footer{font-size:13px;padding:9px;text-align:center}a{color:#c5ef7b}
+button{background:#252b42;color:#edf1ff;border:1px solid #545f79;border-radius:6px;padding:8px;font:inherit;cursor:pointer}
+dialog{max-width:min(90%,580px);background:#22283b;border:1px solid #7180a2;border-radius:14px;line-height:1.55;color:#f6f8ff;padding:24px}dialog::backdrop{background:#101320ab}dialog b{color:#b7eb76}h2{margin:0}p{margin:.8em 0}
+@media(max-aspect-ratio:11/10){main{min-width:680px;align-self:flex-start}footer{text-align:left}}@media(max-height:480px){main{width:min(100%,calc(100dvh * 1.77778))}footer{display:none}}
+#colors{width:min(92%,370px)}#colors label,#colors section{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:.9em 0}
+#colors input{cursor:pointer;width:106px;height:40px;padding:2px;border-radius:7px;border:1px solid #7180a2;background:#171b2a}
+#colors section{margin:24px 0 0}#colors button:last-child{background:#bffa74;color:#141c32;font-weight:700;padding:8px 17px}#colors button:first-child{margin-right:auto}
+</style>
+</head>
+<body>
+<main>
+<canvas id="app" width="1600" height="900" tabindex="0" aria-label="Pose Hop animation workspace. Press Space to preview, arrow keys to step, A to insert a key and Delete to remove one. Use Help below for a guide."></canvas>
+<input id="words" maxlength="36" type="text" placeholder="Type a short line" aria-label="Caption for this pose">
+<input id="upload" type="file" hidden accept=".json,application/json">
+</main>
+<footer>Designed for desktop · Local editing · <a href="#" id="guide">Help &amp; shortcuts</a> · <a id="offline" href="#">Download offline editor</a></footer>
+<dialog id="colors" aria-labelledby="colorTitle"><h2 id="colorTitle">Scene colors</h2>
+<label>Background <input type="color" id="backColor"></label>
+<label>Ball <input type="color" id="ballColor"></label>
+<p>These colors travel with your saved project and exported video.</p>
+<section><button id="defaults">Reset</button><button id="cancel">Cancel</button><button id="applyColors">Apply</button></section></dialog>
+<dialog id="help"><h2>Build a six-second scene</h2><p><b>Blank</b> starts with a standing figure. The ball crosses the middle at 2.00 and 4.75 seconds. Use <b>Return</b>, <b>One way</b> or <b>Off</b> to set its path. A Hit key adds a recoil near the second contact.</p>
+<p>Click the timeline, choose <b>Add pose</b> or press A, then pick a silhouette, horizontal position and lift. Motion sets the transition <i>into</i> that key. Text stays until the next key. Editing between keys inserts one automatically. Drag a diamond to retime it.</p>
+<p>Use <b>Colors</b> to change the background and ball. Save the project to keep your colors. Example restores the original scene.</p>
+<p>Press Space to preview. Step with left or right. The opening key is fixed in time. Delete removes another key. Ctrl or Cmd + Z undoes the previous edit.</p><p><b>Save project</b> downloads editable JSON. Save before leaving this page. <b>Export video</b> records a silent, wide WebM clip in real time. Keep this tab visible and do not interrupt. Use a current desktop Chrome or Edge browser for export. In some embedded browsers, open the downloaded editor outside the preview first.</p>
+<p>No installation, remote assets or network access required for the editor. Use your own scenes and recordings freely.</p>
+<form method="dialog"><button>Back to my scene</button></form></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),app=$('app'),wordBox=$('words'),upload=$('upload');
+const W=1600,H=900,F=30,L=6;
+const screen=app.getContext('2d',{alpha:false});
+const clamp=(n,a,b)=>Math.min(b,Math.max(a,n)), mix=(a,b,q)=>a+(b-a)*q,smooth=t=>t*t*(3-2*t);
+const navy='#171b2a',ink='#141c32',white='#f8faff',cream='#fff9e8',mint='#bffa74',mute='#a8b3d0',blue='#3764f9',orange='#ff602c',line='#3a4259',mat='#252b40';
+const TAU=2*Math.PI;
+const label=(g,s,x,y,size,col=white,bold=650,align='left',max=0,family='"Segoe UI",Arial')=>{
+ g.font=bold+' '+size+'px '+family;g.fillStyle=col;g.textBaseline='middle';g.textAlign=align;max?g.fillText(s,x,y,max):g.fillText(s,x,y);
+};
+function rect(g,x,y,w,h,r,c,b=null,lw=1){
+ g.beginPath();if(r)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h);
+ if(c){g.fillStyle=c;g.fill()} if(b){g.strokeStyle=b;g.lineWidth=lw;g.stroke()}
+}
+function circle(g,x,y,r,c,b=null,lw=1){g.beginPath();g.arc(x,y,r,0,TAU);if(c){g.fillStyle=c;g.fill()}if(b){g.strokeStyle=b;g.lineWidth=lw;g.stroke()}}
+function poly(g,p,c,b=null,lw=1,close=true){g.beginPath();g.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);if(close)g.closePath();if(c){g.fillStyle=c;g.fill()}if(b){g.strokeStyle=b;g.lineJoin='round';g.lineCap='round';g.lineWidth=lw;g.stroke()}}
+function stroke(g,p,c,lw=2){poly(g,p,null,c,lw,false)}
+function diamond(g,x,y,r,c,b=null,lw=1){poly(g,[x,y-r,x+r,y,x,y+r,x-r,y],c,b,lw)}
+function star(g,x,y,r,c){let a=[];for(let i=0;i<8;i++){a.push(x+Math.cos(i*Math.PI/4)*(i%2?.28:1)*r,y+Math.sin(i*Math.PI/4)*(i%2?.28:1)*r)}poly(g,a,c)}
+const poses={
+ // head, shoulder, hip, left elbow & hand, right elbow & hand, then knees and shoes.
+ Stand:[0,-243,0,-182,0,-102, -40,-145,-36,-94, 42,-145,39,-94, -28,-58,-39,-10, 26,-58,39,-10,0],
+ Crouch:[28,-166,10,-111,-21,-51, -47,-95,-93,-118, 38,-69,77,-43, -65,-48,-39,-10, 38,-45,39,-10,.14],
+ Tuck:[-12,-239,-3,-178,0,-104, -59,-164,-78,-211, 48,-206,74,-260, -62,-119,-76,-60, 58,-102,23,-60,-.12],
+ Cheer:[0,-242,0,-182,0,-102, -60,-208,-83,-264, 60,-208,83,-264, -25,-58,-39,-10, 25,-58,39,-10,0],
+ Hit:[56,-222,29,-168,-8,-92, -16,-205,-40,-250, 83,-151,129,-168, -69,-88,-87,-42, 32,-56,-7,-11,.46],
+ Flat:[115,-51,56,-28,-18,-22, 17,-14,-24,-12,108,-14,162,-12, -64,-38,-113,-12, -67,-12,-120,-12,1.42],
+ Point:[-14,-241,-4,-181,0,-102,-61,-182,-119,-184,46,-152,6,-105,-31,-56,-43,-10,30,-56,43,-10,-.07],
+ Wave:[9,-243,1,-182,0,-102,-41,-139,-33,-90,61,-190,56,-246,-30,-60,-36,-10,27,-59,43,-10,.11]
+};
+const poseNames=Object.keys(poses),eases=['Linear','Ease out','Ease in','Smooth'],ballModes=['Return','One way','Off'];
+function key(t,p='Stand',x=50,h=0,e='Linear',s=''){return{t,p,x,h,e,s}}
+const initial=()=>[key(0),key(1),key(1.25,'Crouch'),key(2,'Tuck',50,170,'Ease out'),key(2.75,'Crouch',50,0,'Ease in'),key(3),key(3.5,'Cheer',50,0,'Linear','Too easy.'),key(4.6,'Cheer',50,0,'Linear','Too easy.'),key(4.74,'Hit',56,40),key(5.13,'Flat',73),key(5.5,'Flat',73,0,'Linear','Best of three?')];
+let keys=initial(),mode='Return',t=0,playing=false,buttons=[],history=[],drag=null,recording=false,toast='',toastUntil=0;
+const hitAt=4.6,stage={x:28,y:91,w:1152,h:648},track={x:365,end:1540,y:821},tx=s=>mix(track.x,track.end,s/L);
+const byTime=(a,b)=>a.t-b.t;
+const at=()=>keys.find(e=>Math.abs(e.t-t)<.004);
+function frame(a,arr=keys){
+ let n=0;while(n<arr.length-1&&arr[n+1].t<=a+.00001)n++;
+ let l=arr[n],r=arr[n+1]||l,fac=r===l?0:clamp((a-l.t)/(r.t-l.t),0,1);
+ let u=r.e==='Ease in'?fac*fac:r.e==='Ease out'?1-(1-fac)**2:r.e==='Smooth'?smooth(fac):fac;
+ return{...l,t:a,x:mix(l.x,r.x,u),h:mix(l.h,r.h,u),e:fac?r.e:l.e,bones:poses[l.p].map((x,i)=>mix(x,poses[r.p][i],u)),next:r};
+}
+function figure(g,f,a,ink='#141c32',white='#f8faff'){
+ const b=f.bones;
+ g.save();g.translate(f.x*12.8,575-f.h);
+ for(const i of [14,18]){stroke(g,[b[4],b[5],...b.slice(i,i+4)],ink,19);stroke(g,[b[i+2]-8,b[i+3],b[i+2]+7,b[i+3]],ink,20)}
+ stroke(g,[b[0],b[1],b[2],b[3],b[4],b[5]],ink,24);
+ for(const i of [6,10]){stroke(g,[b[2],b[3],...b.slice(i,i+4)],ink,17);circle(g,b[i+2],b[i+3],11,ink)}
+ g.translate(b[0],b[1]);g.rotate(b[22]);circle(g,0,0,51,ink);
+ let closed=(a>0.48&&a<.58)||(a>3.18&&a<3.24);let face=f.p;
+ for(const x of [-14,14]){
+   if(face==='Flat'||face==='Hit'){stroke(g,[x-6,-6,x+6,6],white,5);stroke(g,[x+6,-6,x-6,6],white,5)}
+   else if(closed)stroke(g,[x-5,1,x+5,1],white,5);
+   else rect(g,x-4,-9,8,16,4,white);
+ }
+ if(face==='Cheer'){g.beginPath();g.arc(0,13,12,0,Math.PI);g.strokeStyle=white;g.lineWidth=5;g.stroke()}
+ else if(face==='Tuck'||(face==='Stand'&&a<1.3))circle(g,2,20,4.5,white);
+ else stroke(g,[-8,20,7,20],white,4);
+ g.beginPath();g.arc(0,-2,52,Math.PI*1.11,Math.PI*1.89);g.fillStyle=blue;g.fill();
+ rect(g,-54,-29,124,12,6,blue);star(g,8,-39,9,mint);g.restore();
+}
+const paper=document.createElement('canvas');paper.width=1280;paper.height=720;
+let background=cream,ballFill=orange;
+function dark(hex){
+ const [r,g,b]=hex.slice(1).match(/../g).map(n=>parseInt(n,16));
+ return .2126*r+.7152*g+.0722*b<123
+}
+function paintPaper(d={}){
+ background=d.background??cream;ballFill=d.ballFill??orange;
+ const g=paper.getContext('2d');
+ rect(g,0,0,1280,720,0,background);
+ if(background!==cream)g.globalAlpha=dark(background)?.18:.4;
+ for(let x=16;x<1280;x+=32)for(let y=16;y<566;y+=32)circle(g,x,y,1.45,'#e6dfc8');
+ for(const [x,y,r] of [[125,219,10],[1080,115,14],[393,154,6],[867,319,7],[183,386,6]])star(g,x,y,r,'#c8bfad');
+ for(let k=0;k<3;k++){let x=145+k*438;stroke(g,[x-19,542,x+2,563,x-19,584],'#e8dfc3',8);stroke(g,[x+8,542,x+29,563,x+8,584],'#e8dfc3',8)}
+ g.globalAlpha=1;rect(g,0,575,1280,145,0,'#dceab0');stroke(g,[0,575,1280,575],ink,5);
+ for(let i=0;i<=1280;i+=64){stroke(g,[i,581,i-9,594], '#9cb85d',3);stroke(g,[i-100,720,i-63,665],'#c2d995',12)}
+}
+paintPaper();
+function bx(a,ballMode=mode,arr=keys){
+ if(ballMode==='Off')return -500;
+ if(ballMode==='One way'||a<=3.375)return 640+(2-a)*680;
+ if(a>hitAt&&arr.some(k=>k.p==='Hit'&&k.t>=hitAt&&k.t<=5.02&&k.x>=46&&k.x<=65))return 538-(a-hitAt)*660;
+ return 640+(a-4.75)*680;
+}
+function shadow(g,x,y,w,h,alpha){g.save();g.globalAlpha=alpha;g.fillStyle='#698038';g.beginPath();g.ellipse(x,y,w,h,0,0,TAU);g.fill();g.restore()}
+function game(g,a=t,arr=keys,ballMode=mode){
+ g.save();g.beginPath();g.rect(0,0,1280,720);g.clip();g.drawImage(paper,0,0);
+ const f=frame(a,arr),cx=f.x*12.8;
+ shadow(g,cx,579,(f.p==='Flat'?154:89)-f.h*.15,12,.26-f.h*.00065);
+ let x=bx(a,ballMode,arr),dir=Math.sign(x-bx(a-.001,ballMode,arr));
+ let impact=ballMode==='Return'&&a>=hitAt&&a<hitAt+.18&&dir<0;
+ if(x>=-104&&x<=1384){
+   shadow(g,x,579,56,8,.28);
+   g.save();g.translate(x,520);
+   const custom=ballFill!==orange,seam=custom?(dark(ballFill)?'#ffffff77':'#00000066'):'#ad3917';
+   if(custom)g.globalAlpha=.72;
+   for(let i=0;i<3;i++)stroke(g,[-dir*(65+Math.abs(i-1)*5),-19+i*18,-dir*(i===1?127:96),-19+i*18],custom?ballFill:i===1?'#ff9a6c':'#ffc495',6);g.globalAlpha=1;
+   g.rotate(x/49);circle(g,0,0,52,ballFill,dark(background)?white:ink,5);
+   g.beginPath();g.ellipse(0,0,18,51,0,0,TAU);g.strokeStyle=seam;g.lineWidth=5;g.stroke();
+   stroke(g,[-50,0,50,0],seam,5);g.restore();circle(g,x-19,496,7,custom?'#ffffffba':'#ffca89');
+ }
+ if(impact){let k=(a-hitAt)/.18;g.save();g.translate(592,545);g.scale(1-.7*k,1-.7*k);g.globalAlpha=1-k*.6;g.rotate(k*.6);star(g,0,0,150,'#f5c534');star(g,7,-5,92,'#fff');g.restore()}
+ if(dark(background))figure(g,f,a,white,ink);else figure(g,f,a);
+ if(f.p==='Cheer'&&a<3.95){for(const z of [-1,1])star(g,cx+114*z,284+z*18,16+Math.sin(17*a)*4,blue)}
+ if(f.s){
+  const w=Math.min(770,Math.max(206,67+f.s.length*30));let px=clamp(cx+((f.p==='Flat')?-105:0),w/2+18,1262-w/2);
+  let y=clamp(575-f.h+f.bones[1]-166,22,337);
+  rect(g,px-w/2+4,y+7,w,90,32,ink);rect(g,px-w/2,y,w,90,32,white,ink,4);
+  poly(g,[px-10,y+87,px+18,y+114,px+22,y+87],white,ink,4,false);
+  label(g,f.s,px,y+42,50,ink,800,'center',w-35)
+ }
+ g.restore();
+}
+
+function snapshot(){return JSON.stringify({name:'Pose Hop',version:1,mode,keys,background,ballFill})}
+let edited=false;
+function remember(){
+ if(!edited){edited=true;window.dispatchEvent(new Event('lab-edit'))}
+ history.push([snapshot(),t]);if(history.length>80)history.shift()
+}
+function undo(){if(history.length){let [src,time]=history.pop(),d=JSON.parse(src);keys=d.keys;mode=d.mode;paintPaper(d);t=time;message('Edit undone')}}
+function add(){
+ let q=at();if(q)return q;
+ const f=frame(t);q=key(t,f.p,Math.round(f.x),Math.round(f.h),f.e,f.s);
+ keys.push(q);keys.sort(byTime);return q;
+}
+function edit(k,v){remember();add()[k]=v}
+function remove(){if(at()&&t>.002){remember();keys=keys.filter(q=>q!==at());message('Key removed')}else message('Select a diamond after zero')}
+function jump(v){playing=false;t=Math.round(clamp(v,0,L)*100)/100}
+function reset(blank){remember();keys=blank?[key(0)]:initial();mode='Return';paintPaper();jump(0)}
+function message(s){toast=s;toastUntil=performance.now()+2350;ui(screen)}
+function button(g,id,x,y,w,h,name,action,sel=false,fs=20,kind=''){
+ let fill=sel?mint:(kind==='save'?'#34415b':line),fg=sel?ink:white;
+ rect(g,x,y,w,h,10,fill);label(g,name,x+w/2,y+h/2-1,fs,fg,700,'center',w-10);
+ buttons.push({id,x,y,w,h,action})
+}
+const icons={};
+function icon(g,name,on,x,y){
+ const id=name+on;
+ if(!icons[id]){
+  const c=document.createElement('canvas');c.width=154;c.height=104;const b=c.getContext('2d');
+  b.scale(2,2);b.translate(38.5,51);b.scale(.145,.145);b.translate(-640,-575);
+  figure(b,{x:50,h:0,p:name,bones:poses[name]},2);
+  if(!on){b.resetTransform();b.globalCompositeOperation='source-in';b.fillStyle=white;b.fillRect(0,0,154,104)}
+  icons[id]=c
+ }
+ g.drawImage(icons[id],x,y,77,52)
+}
+function ui(g){
+ buttons=[];rect(g,0,0,W,H,0,navy);rect(g,0,0,W,74,0,'#101321');
+ diamond(g,47,37,20,mint);diamond(g,47,37,8,ink);
+ label(g,'Pose Hop',83,34,33,white,850);label(g,'06 SEC',258,37,16,mute,750);
+ button(g,'Blank',358,14,111,46,'Blank',()=>reset(true));
+ button(g,'Example',481,14,137,46,'Example',()=>reset(false));
+ button(g,'Undo',631,14,108,46,'Undo',undo);
+ button(g,'Help',751,14,100,46,'Help',()=>$('help').showModal());
+ button(g,'Colors',861,14,90,46,'Colors',showColors);
+ button(g,'Save',961,14,174,46,'Save project',saveProject,false,21,'save');
+ button(g,'Open',1147,14,176,46,'Open project',()=>upload.click(),false,21,'save');
+ button(g,'Export',1336,14,236,46,recording?'Recording…':'Export video  ↗',exportVideo,true,22);
+ g.save();g.translate(stage.x,stage.y);g.scale(.9,.9);game(g);g.restore();
+ rect(g,1200,91,372,648,15,mat);
+ let f=frame(t);let k=at(),p=k||f;
+ label(g,k?'POSE  '+(keys.indexOf(k)+1).toString().padStart(2,'0'):'BETWEEN POSES',1222,126,18,k?mint:mute,750);
+ label(g,t.toFixed(2)+' s',1549,126,21,white,750,'right');
+ for(let i=0;i<poseNames.length;i++){
+  let name=poseNames[i],x=1220+i%4*85,y=155+Math.floor(i/4)*89;
+  let on=p.p===name&&!!k;
+  rect(g,x,y,77,81,9,on?mint:'#384158');
+  icon(g,name,on,x,y);
+  label(g,name,x+38.5,y+64,16,on?ink:white,700,'center',72);
+  buttons.push({id:name,x,y,w:77,h:81,action:()=>edit('p',name)})
+ }
+ function slider(id,name,y,prop,vmin,vmax,unit){
+  let val=Math.round(p[prop]),fx=1224+322*(val-vmin)/(vmax-vmin);
+  label(g,name,1223,y,21,white,650);label(g,val+' '+unit,1550,y,20,mint,700,'right');
+  rect(g,1224,y+24,322,7,3.5,'#465168');rect(g,1224,y+24,Math.max(.01,fx-1224),7,3.5,mint);
+  circle(g,fx,y+27.5,11,white,navy,3);
+  buttons.push({id,x:1212,y:y+11,w:348,h:34,drag:'range',change:x=>add()[prop]=Math.round(mix(vmin,vmax,clamp((x-1224)/322,0,1)))});
+ }
+ slider('X','Position',351,'x',12,88,'%');slider('Lift','Lift',420,'h',0,240,'px');
+ label(g,'Motion',1222,488,20,white,650);
+ for(let i=0;i<4;i++)button(g,eases[i],1220+i*85,508,79,40,eases[i],()=>edit('e',eases[i]),p.e===eases[i],16);
+ label(g,'Line',1222,579,20,white,650);
+ rect(g,1220,600,331,47,8,'#161c2d',line,2);label(g,p.s||'Add a short line',1234,622,21,p.s?white:mute,600,'left',306);
+ buttons.push({id:'Line',x:1220,y:600,w:331,h:47,action:caption});
+ label(g,'Ball',1222,670,20,white,650);
+ ballModes.forEach((s,i)=>button(g,s,1220+i*113,691,105,37,s,()=>{remember();mode=s},mode===s,17));
+ rect(g,28,758,1544,121,14,mat);
+ button(g,'Play',45,774,122,45,playing?'Ⅱ  Pause':'▶  Play',play,true,20);
+ button(g,'Back',176,774,57,45,'‹',()=>{playing=false;t=clamp(t-1/F,0,L)},false,35);
+ button(g,'Next',242,774,57,45,'›',()=>{playing=false;t=clamp(t+1/F,0,L)},false,35);
+ button(g,'Add',45,828,147,38,'+  Add pose',()=>{if(!at()){remember();add()}},false,19);
+ button(g,'Delete',201,828,98,38,'Delete',remove,false,18);
+ stroke(g,[328,778,328,860],line,2);
+ for(let j=0;j<=24;j++){
+  const x=tx(j/4);stroke(g,[x,810,x,j%4?830:851],j%4?'#46516a':'#697790',1.5);
+  if(!(j%4))label(g,(j/4)+'s',x,786,18,mute,650,'center');
+ }
+ stroke(g,[track.x,track.y,track.end,track.y],'#65708b',4);
+ for(const q of keys){let px=tx(q.t);diamond(g,px,track.y,11,q===k?mint:'#f1f5ff',navy,2)}
+ const px=tx(t);
+ stroke(g,[px,796,px,854],'#ff8657',3);
+ poly(g,[px-8,796,px+8,796,px,806],'#ff8657');
+ const tag=clamp(px,378,1520);
+ rect(g,tag-38,841,76,29,6,'#ff9267');label(g,t.toFixed(2),tag,855,19,ink,800,'center');
+ buttons.push({id:'Track',x:346,y:760,w:1213,h:116,drag:'time'});
+ if(toast&&performance.now()<toastUntil){rect(g,70,660,1062,55,12,navy);label(g,toast,601,686,23,mint,700,'center',1030)}
+}
+function showColors(){
+ $('backColor').value=background;$('ballColor').value=ballFill;$('colors').showModal();
+}
+$('defaults').onclick=()=>{$('backColor').value=cream;$('ballColor').value=orange};
+$('cancel').onclick=()=>$('colors').close();
+$('applyColors').onclick=()=>{
+ const next={background:$('backColor').value,ballFill:$('ballColor').value};
+ if(next.background!==background||next.ballFill!==ballFill){remember();paintPaper(next);ui(screen)}
+ $('colors').close()
+};
+function caption(){
+ let f=frame(t);wordBox.value=f.s;wordBox.style.cssText='display:block;left:76.25%;top:66.67%;width:20.68%;height:5.22%;font-size:'+Math.max(14,app.clientWidth/1600*21)+'px';
+ wordBox.focus();wordBox.select()
+}
+wordBox.addEventListener('blur',()=>{if(wordBox.style.display==='none')return;wordBox.style.display='none';if(frame(t).s!==wordBox.value)edit('s',wordBox.value.trim());ui(screen)});
+wordBox.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')wordBox.blur();if(e.key==='Escape'){wordBox.value=frame(t).s;wordBox.blur()}});
+function play(){
+ if(playing){playing=false;return}
+ if(t>L-.002)t=0;
+ let origin=performance.now()-t*1000;
+ playing=true;
+ function step(now){if(!playing)return;t=clamp((now-origin)/1000,0,L);if(t>=L)playing=false;ui(screen);if(playing)requestAnimationFrame(step)}
+ requestAnimationFrame(step)
+}
+function locate(e){
+ const b=app.getBoundingClientRect(),x=(e.clientX-b.left)*W/b.width,y=(e.clientY-b.top)*H/b.height;
+ return{x,y,hit:buttons.find(z=>x>=z.x&&x<=z.x+z.w&&y>=z.y&&y<=z.y+z.h)}
+}
+const getTime=x=>(x-track.x)*L/(track.end-track.x);
+app.addEventListener('pointerdown',e=>{
+ e.preventDefault();
+ if(recording)return;
+ app.focus();let {x,y,hit}=locate(e);
+ if(!hit)return;
+ app.setPointerCapture(e.pointerId);
+ if(hit.id!=='Play'){playing=false;t=clamp(Math.round(t*100)/100,0,L)}
+ if(hit.drag==='time'){
+  const q=keys.find(k=>Math.abs(tx(k.t)-x)<10&&Math.abs(y-track.y)<17);
+  if(q)t=q.t;else jump(getTime(x));
+  drag={id:'time',q:q&&q.t>0?q:null,ox:x,saved:false};
+ }else if(hit.drag==='range'){remember();hit.change(x);drag=hit}
+ else hit.action();
+ ui(screen);
+});
+app.addEventListener('pointermove',e=>{
+ if(recording)return;
+ const {x,y,hit}=locate(e);
+ app.style.cursor=hit?'pointer':'default';if(!drag)return;
+ if(drag.id==='time'){
+  if(drag.q){
+   if(!drag.saved&&Math.abs(x-drag.ox)<3)return;
+   if(!drag.saved){remember();drag.saved=true}
+   let v=Math.round(clamp(getTime(x),.01,L)*100)/100;
+   if(!keys.some(q=>q!==drag.q&&Math.abs(q.t-v)<.009)){t=v;drag.q.t=v;keys.sort(byTime)}
+  }else jump(getTime(x));
+ }else drag.change(x);
+ ui(screen)
+});
+for(const ev of ['pointerup','pointercancel','lostpointercapture'])app.addEventListener(ev,()=>drag=null);
+document.addEventListener('keydown',e=>{
+ if(recording||e.target!==app||$('help').open)return;
+ const key=e.key.toLowerCase();
+ if((e.ctrlKey||e.metaKey)&&key==='z'){e.preventDefault();playing=false;undo();ui(screen);return}
+ const name={' ':'Play','a':'Add','arrowleft':'Back','arrowright':'Next','delete':'Delete','backspace':'Delete'}[key];
+ if(name){e.preventDefault();if(name!=='Play')playing=false;buttons.find(b=>b.id===name).action();ui(screen)}
+});
+function download(blob,name){
+ const link=document.createElement('a');const u=URL.createObjectURL(blob);
+ link.href=u;link.download=name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+}
+function saveProject(){download(new Blob([snapshot()],{type:'application/json'}),'pose-hop.json');message('Editable project saved to your downloads.')}
+function valid(d){
+ const validColor=v=>v===undefined||typeof v==='string'&&/^#[a-fA-F0-9]{6}$/.test(v);
+ return d&&d.version===1&&validColor(d.background)&&validColor(d.ballFill)&&ballModes.includes(d.mode)&&Array.isArray(d.keys)&&d.keys.length>0&&d.keys.length<=601&&d.keys[0].t===0&&d.keys.every((q,i)=>q&&Number.isFinite(q.t)&&q.t>=0&&q.t<=6&&(!i||q.t-d.keys[i-1].t>.004)&&Number.isFinite(q.x)&&q.x>=12&&q.x<=88&&Number.isFinite(q.h)&&q.h>=0&&q.h<=240&&poseNames.includes(q.p)&&eases.includes(q.e)&&typeof q.s==='string'&&q.s.length<=36)
+}
+upload.onchange=async()=>{
+ const f=upload.files[0];if(!f)return;
+ try{
+  if(f.size>200000)throw Error();
+  const d=JSON.parse(await f.text());if(!valid(d))throw Error();
+  remember();keys=d.keys.map(q=>key(q.t,q.p,q.x,q.h,q.e,q.s));mode=d.mode;paintPaper(d);jump(0);message('Project opened.');
+ }catch{message('Choose a valid Pose Hop JSON project. Your scene was not changed.')}
+ upload.value=''
+};
+async function exportVideo(){
+ if(recording)return;
+ if(!window.MediaRecorder||!app.captureStream)return message('WebM recording unavailable. Try desktop Chrome or Edge.');
+ const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(s=>MediaRecorder.isTypeSupported(s));
+ if(!mime)return message('WebM not supported. Try desktop Chrome or Edge.');
+ const c=document.createElement('canvas');c.width=1280;c.height=720;
+ let stream,rec,blocks=[],fail=false;
+ function done(){if(stream)stream.getTracks().forEach(q=>q.stop());recording=false;ui(screen)}
+ try{
+  const g=c.getContext('2d',{alpha:false});game(g,0);stream=c.captureStream(30);
+  rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000});
+  rec.ondataavailable=e=>{if(e.data.size)blocks.push(e.data)};
+  rec.onerror=()=>{fail=true;done();message('Recording interrupted. Retry in a foreground tab.')};
+  rec.onstop=()=>{
+   done();
+   if(!fail&&blocks.length){
+    const b=new Blob(blocks,{type:'video/webm'});download(b,'pose-hop.webm');window.dispatchEvent(new Event('lab-export'));message('Video ready · Silent WebM downloaded.');
+   }else message('Recording interrupted. Keep this tab in front and try again.')
+  };
+  playing=false;t=0;recording=true;rec.start();let base=performance.now();
+  let last=-1;
+  function render(now){
+   if(!recording||rec.state!=='recording')return;
+   if(document.hidden){fail=true;rec.stop();return}
+   t=clamp((now-base)/1000,0,L);
+   const id=Math.floor(t*F);
+   if(id!==last){game(g,id/F);ui(screen);last=id}
+   if(t<L)requestAnimationFrame(render);else rec.stop()
+  }
+  requestAnimationFrame(render)
+ }catch(err){done();message('Video recorder failed. Try a current desktop Chrome or Edge browser.')}
+}
+$('guide').onclick=e=>{e.preventDefault();$('help').showModal()};
+$('offline').onclick=e=>{e.preventDefault();const doc=document.documentElement.cloneNode(true);doc.querySelectorAll('[data-online-only]').forEach(n=>n.remove());doc.querySelector('#words').removeAttribute('style');doc.querySelector('#help').removeAttribute('open');download(new Blob(['<!doctype html>\n'+doc.outerHTML],{type:'text/html;charset=utf-8'}),'Pose-Hop.html')};
+ui(screen);setInterval(()=>{if(toast&&performance.now()>toastUntil&&!playing&&!recording){toast='';ui(screen)}},300);
+</script>
+<nav data-online-only style="text-align:center;padding:11px 15px;font:600 15px/1.65 system-ui"><a style="color:inherit" href="../">All File Check Lab tools</a> &nbsp; · &nbsp; <a style="color:inherit" href="./project.zip" download>Download project ZIP</a></nav></body>
+</html>

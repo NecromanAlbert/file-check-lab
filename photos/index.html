@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Find Exact Duplicate Photos | File Check Lab</title>
+<meta name="description" content="Compare photos on your device, even if the filenames changed. Try a puzzle with three lake scenes. No account, photo uploads or deletion.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23054438' rx='6'/%3E%3Cpath fill='none' stroke='%23dbf685' stroke-width='4' d='M6 15l7 7L26 9'/%3E%3C/svg%3E">
+<style>
+:root{--ink:#073c36;--paper:#f8f6ee;--line:#b9c9bf;--lime:#def28d;--mid:#44625b;--dark:#073f36;--warm:#ffbf7d}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:17px/1.4 "Segoe UI",Arial,sans-serif}
+button,select{font:inherit;color:inherit;cursor:pointer;border-radius:7px;border:1px solid #819b8d;background:transparent;min-height:44px;padding:10px 18px;font-weight:600}
+[hidden]{display:none!important}
+button:hover,button:active{background:#e3ebdc}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:4px solid #d27709;outline-offset:3px}
+button:disabled{cursor:default;opacity:.65}
+svg{display:block}
+header{background:var(--dark);color:white}
+.bar,main{width:min(calc(100% - 112px),1328px);margin:auto}
+.bar,.row,.line,.btns,.top,.seg,.opt,.privacy,.brand,.picture{display:flex;align-items:center}
+.bar{min-height:73px;justify-content:space-between;gap:14px}
+.brand{gap:14px;font-size:22px;font-weight:650;letter-spacing:-.5px}
+.brand svg{height:39px;width:33px}
+.privacy{gap:10px;color:#e6f799;font-size:17px}
+.top{justify-content:space-between;gap:20px;margin:31px auto 22px;flex-wrap:wrap}
+h1{font:normal clamp(37px,4.1vw,71px)/1.08 Georgia,serif;letter-spacing:-2.4px;margin:0}
+em{color:#288166}
+p{margin:0}
+.intro{margin-top:9px;color:var(--mid);font-size:19px;max-width:810px}
+.btns,.opt{gap:12px;flex-wrap:wrap}
+.solid,.solid:hover{background:#07483c;color:white;border-color:#07483c}
+.solid:hover{background:#16614f}
+.solid{display:inline-flex;align-items:center;justify-content:center;gap:12px}
+.naked{padding:7px;border:0;text-decoration:underline;text-underline-offset:4px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.card{background:#fffdf8;border:1px solid #bbcbbf;box-shadow:0 3px 0 #073f3609;border-radius:14px;overflow:hidden;min-width:0}
+.card.match{box-shadow:0 0 0 3px #16654e;border-color:transparent}
+.preview{display:block;position:relative;margin:0;width:100%;font-size:16px;border:0;border-bottom:1px solid #dedfd9;padding:0;overflow:hidden;aspect-ratio:3/2;border-radius:0;background:#e5ebdf}
+.preview img{display:block;width:100%;height:100%;object-fit:contain}
+.preview:focus-visible{outline-offset:-5px}
+.preview .id{position:absolute;top:16px;left:16px;min-width:44px;height:44px;background:#fffdf5;border:1px solid #fffdf5;border-radius:50%;display:grid;place-items:center;box-shadow:0 2px 4px #0334;font:700 24px/1 Georgia}
+.preview:hover .id,.match .id{background:var(--lime);border-color:var(--lime)}
+.preview .zoom{position:absolute;right:13px;bottom:13px;background:#052f2ad9;border-radius:50%;padding:8px;color:#fff}
+.info{padding:16px 18px 17px}
+.name,.bytes,.metric{font-variant-numeric:tabular-nums}
+.name{font-size:22px;letter-spacing:-.52px;font-weight:650;overflow-wrap:anywhere}
+.bytes{font:16px/1.5 Consolas,monospace;color:var(--mid);margin-top:4px}
+.status{display:inline-block;margin:10px 0 0;padding:4px 11px;border-radius:4px;background:#e3e7df;font-weight:600}
+.match .status{background:var(--lime)}
+.except .status{background:#ffe2c4;color:#793712}
+.summary{margin-top:25px;border-block:1px solid var(--line);padding:21px 0;display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#headline{font-size:25px;font-weight:650;letter-spacing:-.38px}
+#explain,.hint,.fine,details{font-size:16px;color:var(--mid)}
+#explain{max-width:825px;margin-top:3px}
+#check{font-size:20px;padding:14px 23px}
+.hint{padding:16px 0 0}
+.fine{padding:14px 0 22px;display:flex;gap:14px;align-items:baseline;justify-content:space-between}
+details{padding:14px 0 0}
+summary{font-weight:650;color:var(--ink);cursor:pointer}
+details p{margin-top:9px;max-width:820px}
+#progress{color:var(--mid)}
+#alert{color:#8b3316;background:#ffdcb8;padding:13px;margin:10px 0 22px}
+#empty{border:2px dashed #8bac9b;border-radius:12px;display:grid;place-items:center;min-height:290px;text-align:center;padding:27px}
+#empty h2{font:normal 32px Georgia}
+#empty p{max-width:620px;margin-bottom:24px}
+body.drag{outline:7px solid #197158;outline-offset:-7px}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);width:min(1040px,95vw);padding:20px;max-height:96vh;overflow:auto}
+dialog::backdrop{background:#02241ee6}
+.line{justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+#large{display:block;max-height:65vh;max-width:100%;width:auto;height:auto;margin:auto}
+.imgbox{position:relative;width:fit-content;margin:auto;max-width:100%}
+#circle{position:absolute;top:68.3%;left:29.2%;width:14%;height:15%;border:4px solid #ffffd0;box-shadow:0 0 0 3px #bd5417,inset 0 0 0 3px #bd5417;border-radius:50%;transform:rotate(-6deg)}
+#dname{font-size:22px;color:var(--ink);font-weight:650;overflow-wrap:anywhere}
+#db{font:16px Consolas,monospace;color:var(--mid);margin-top:3px}
+#sequence{display:flex;gap:8px;max-width:100%;overflow-x:auto;padding:7px 5px}
+#sequence button{font-weight:bold;min-width:45px;padding:5px 12px}
+#sequence button[aria-pressed=true]{color:white;background:var(--dark)}
+dialog .line:last-child{margin:14px 0 0}
+#note{font-size:16px;margin:6px 0;color:var(--mid)}
+@media(max-width:1050px){.bar,main{width:calc(100% - 46px)}.grid{gap:15px}.bytes{font-size:14px}.name{font-size:19px}.info{padding:14px}.top{margin-top:24px}.intro{font-size:18px}.preview .id{width:38px;height:38px;min-width:38px;font-size:21px;top:10px;left:10px}}
+@media(max-width:790px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.btns{gap:6px}.fine{flex-wrap:wrap}.privacy{font-size:14px}.brand{font-size:18px;gap:7px}.brand svg{height:35px}.bar{min-height:65px}.line{gap:8px}.info{padding:13px}button{padding:10px 13px}dialog{padding:13px}#circle{border-width:2px}.intro{font-size:17px}.opt>*{flex-grow:1}}
+@media(max-width:545px){.bar,main{width:calc(100% - 30px)}.grid{grid-template-columns:minmax(0,1fr)}.bar{gap:5px}.privacy svg{display:none}.brand svg{height:30px;width:24px}.privacy{font-size:12px}.brand{font-size:17px}.btns{display:flex;width:100%;justify-content:space-between}.top{margin:24px 0 18px;gap:15px}h1{font-size:clamp(35px,10.8vw,48px);letter-spacing:-1.4px}.summary{margin-top:18px}.summary .opt,.summary .opt>*{width:100%}#headline{font-size:23px}.hint,details,.fine{font-size:15px}.status{font-size:16px}.imgbox{width:100%}#large{width:100%}.line:first-child{flex-wrap:nowrap}.line:first-child>div{min-width:0}#dname{font-size:16px}.line button{font-size:15px}#db{font-size:14px}.bar{min-height:57px}#sequence{width:100%}}
+@media(min-width:1060px){.grid:has(> :nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}.grid:has(> :nth-child(4)) .info{padding:13px}.grid:has(> :nth-child(4)) .name{font-size:20px}.grid:has(> :nth-child(4)) .status{font-size:16px}.grid:has(> :nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr));max-width:985px;margin:auto}.grid:has(> :nth-child(2):last-child) .preview{aspect-ratio:3/1.8}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+<div class="brand"><svg viewBox="0 0 38 46" aria-hidden="true"><path fill="#fffcde" d="M3 2h22l10 10v32H3z"/><path fill="#88c89f" d="M24 2v11h11"/><path stroke="#104638" stroke-width="3" d="M9 12h10M9 18h17"/><path fill="#ddf584" d="M3 23h32v15H3z"/><path fill="none" stroke="#104638" stroke-width="3" d="m11 29 5 5 11-10"/></svg>File Check Lab</div>
+<div class="privacy"><svg width="17" height="21" viewBox="0 0 20 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="10" width="16" height="12" rx="3"/><path d="M6 10V6a4 4 0 0 1 8 0v4M10 15v3"/></svg>On this device only</div>
+</div></header>
+<main>
+<div class="top">
+<div><h1 id="heading">Three photos. <em>One copy.</em></h1><p class="intro" id="intro">Which two files match exactly? Open a picture to look closer.</p></div>
+<div class="btns">
+<input id="picker" type="file" hidden accept="image/jpeg,image/png,image/webp,image/avif,image/gif,image/bmp,image/tiff,.jfif,.heic,.heif,.dng" multiple>
+<button class="solid" id="choose"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 5h7l2 3h9v12H3zM3 10h18"/></svg>Choose photos</button>
+<button class="naked" id="demo" hidden>Try sample</button>
+<button class="naked" id="reset">Clear</button>
+</div></div>
+<div id="alert" role="alert" hidden></div>
+<div id="empty" hidden><div><h2>Drop photos here</h2><p>Choose photos together in one selection. Each new selection replaces this view. Your files stay on your device.</p><button id="emptyChoose" class="solid">Choose photos</button></div></div>
+<div class="grid" id="grid"></div>
+<div class="summary" id="summary">
+<div role="status" aria-live="polite"><div id="headline">Sample files</div><p id="explain">File names can change. Compare the contents to be sure.</p></div>
+<div class="opt"><button id="check" class="solid">Find exact copies <span aria-hidden="true">→</span></button><button id="report" hidden>Save report</button><button id="back" hidden>Check again</button></div>
+</div>
+<p class="hint" id="hint">Read-only check · No uploads or deletion. New selections replace the current view.</p>
+<details id="help"><summary>What counts as an exact copy?</summary>
+<p>We compare file sizes first. For files with matching sizes, we read the contents in chunks and compare every byte until a difference appears. File names and file dates don't decide the result.</p>
+<p>A crop, a new export or changed embedded metadata can produce a different file, even when the pictures look alike. This check can't tell you which version to keep.</p>
+<p>Potential savings count the size of extra copies if you kept one file from each identical group. The estimate uses decimal MB. Actual storage can vary. Nothing is erased or changed.</p>
+<p>Choose up to 150 local files per batch. JPEG, PNG, GIF, WebP, BMP, AVIF, TIFF, HEIC, HEIF and DNG are accepted by filename. Preview support varies. Non-photo files, folders and empty files are skipped. Don't select the same item twice. Keep a separate backup before organizing photos.</p>
+</details><div class="fine"><span>File Check Lab</span><span>Free local photo check</span></div>
+<noscript>Enable JavaScript to run this local check.</noscript>
+<aside style="padding:18px 0;font:16px/1.55 system-ui;max-width:68ch"><a href="./photo-examples.zip" download style="color:inherit"><b>Download the five practice photos</b></a><br>Unzip the folder. First choose both IMG files, Lake trip and Vacation. Then try only Lake trip and Print size. Can you predict which copies match?</aside></main>
+<dialog id="viewer" aria-labelledby="dname">
+<div class="line"><div><div id="dname"></div><p id="db"></p></div><button id="close">Close</button></div>
+<div class="imgbox"><img id="large" alt="Selected photo preview"><div id="circle" hidden></div></div>
+<p id="note" aria-live="polite"></p>
+<div class="line"><div id="sequence" aria-label="Switch photos"></div><button id="reveal" hidden>Show difference</button></div>
+</dialog>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const sampleNames=["IMG_3108.bmp","IMG_3109.bmp","Lake trip.bmp"];
+const count=n=>n.toLocaleString('en-US');
+const size=n=>n<1000?n+" B":n<1e6?(n/1e3).toFixed(2)+" KB":(n/1e6).toFixed(2)+" MB";
+const exact=n=>count(n)+" bytes";
+const letter=n=>n<26?String.fromCharCode(65+n):String(n+1);
+const ui=(name,text,css)=>{const node=document.createElement(name);node.textContent=text;if(css)node.className=css;return node};
+let list=[],sample=false,token=0,chosen=0,tracing=false,reportText="",assertion=null;
+const ok=/\.(jpe?g|jfif|png|webp|bmp|gif|avif|tiff?|heic|heif|dng)$/i;
+function art(extra){
+ const c=document.createElement('canvas'),w=c.width=1152,h=c.height=768,q=c.getContext('2d');
+ let seed=42;function rnd(){seed=seed*16807%2147483647;return seed/2147483647}
+ function poly(k,p){q.fillStyle=k;q.beginPath();p.forEach(([x,y],i)=>i?q.lineTo(x,y):q.moveTo(x,y));q.closePath();q.fill()}
+ function oval(k,x,y,a,b,rot=0){q.fillStyle=k;q.beginPath();q.ellipse(x,y,a,b,rot,0,Math.PI*2);q.fill()}
+ function line(k,p,r=2){q.strokeStyle=k;q.lineWidth=r;q.lineJoin='round';q.lineCap='round';q.beginPath();p.forEach(([x,y],i)=>i?q.lineTo(x,y):q.moveTo(x,y));q.stroke()}
+ function grad(y,z,k){let g=q.createLinearGradient(0,y,0,z);k.forEach((v,i)=>g.addColorStop(i/(k.length-1),v));return g}
+ q.fillStyle=grad(0,414,['#e89475','#ffbe86','#ffe6a9']);q.fillRect(0,0,w,421);
+ oval('#ffedb0',720,195,127,127);oval('#fff4c9',720,195,121,121);
+ for(let i=0;i<19;i++){let x=rnd()*1100,y=32+rnd()*191;line('#fff2c853',[[x,y],[x+rnd()*151,y]],1+rnd()*6)}
+ poly('#bf8383',[[0,310],[208,174],[282,239],[483,143],[747,338],[967,193],[1152,312],[1152,456],[0,456]]);
+ poly('#654f69',[[0,405],[88,293],[195,239],[219,254],[373,98],[409,126],[448,91],[479,118],[501,116],[563,185],[586,186],[742,337],[866,260],[937,315],[1152,235],[1152,430],[0,430]]);
+ poly('#917187',[[215,302],[373,98],[349,198],[330,202],[322,251]]);
+ poly('#a77b85',[[274,314],[448,91],[483,229],[441,191],[393,281],[376,252]]);
+ poly('#fbe4ca',[[257,219],[373,98],[409,126],[448,91],[479,118],[501,116],[563,185],[586,186],[661,258],[567,201],[576,230],[517,179],[495,203],[479,153],[451,125],[416,204],[397,174],[381,201],[376,141],[349,198],[332,180]]);
+ poly('#f7c092',[[420,127],[448,91],[437,131],[410,174]]);
+ poly('#395465',[[0,233],[126,267],[234,317],[353,295],[550,376],[719,297],[774,310],[888,233],[976,259],[1152,150],[1152,458],[0,448]]);
+ function pine(x,y,s,k){q.fillStyle=k;q.fillRect(x-s*.029,y-s*.72,s*.058,s*.82);for(let i=0;i<5;i++)poly(k,[[x,y-s*(1-i*.162)],[x-s*(.102+i*.035),y-s*(.758-i*.174)],[x,y-s*(.80-i*.174)],[x+s*(.094+i*.037),y-s*(.758-i*.174)]])}
+ for(let i=0;i<186;i++){let x=rnd()*w;pine(x,397-72*Math.cos(x*.0048+.8),12+rnd()*60,'#244454')}
+ poly('#244454',[[0,300],[95,345],[322,414],[554,446],[694,397],[929,334],[1152,324],[1152,457],[0,457]]);
+ q.fillStyle=grad(407,h,['#ffc483','#7cafaa','#247b86','#0e5064']);q.fillRect(0,407,w,h-407);
+ for(let i=0;i<275;i++){
+  let y=411+rnd()*350,x=rnd()*w;
+  line(['#fefbd07a','#2a586536','#ffd7a648'][i%3],[[x,y],[x+rnd()*112,y]],1+rnd()*3)
+ }
+ for(let i=0;i<48;i++){
+  let y=412+rnd()*277,x=720+(rnd()-.5)*(y-315)*.96;
+  line(i%2?'#fff3b7bc':'#ffc38cad',[[x,y],[x+rnd()*52,y]],2+rnd()*5)
+ }
+ for(let j of [0,1]){
+   q.save();if(j){q.translate(0,851);q.scale(1,-1);q.globalAlpha=.14}
+   poly('#163c48',[[0,345],[67,370],[230,407],[331,424],[0,426]]);
+   poly('#123b40',[[753,425],[879,384],[1004,367],[1152,339],[1152,428]]);
+   for(let x=0;x<283;x+=13)pine(x,402+x*.086,48+(1-x/290)*175*rnd(),'#14383e');
+   for(let x=839;x<1152;x+=19)pine(x,406-(x-839)*.084,58+(x-838)*.83*rnd(),'#15393b');
+   q.fillStyle='#c25d39';q.fillRect(855,354,107,49);poly('#e48548',[[848,356],[889,311],[927,356]]);
+   poly('#3e2c37',[[837,356],[888,303],[941,307],[983,360],[922,360],[885,320],[854,356]]);
+   q.fillStyle='#4b3741';q.fillRect(882,372,20,31);q.fillStyle='#ffdb80';q.fillRect(871,352,15,14);q.fillRect(925,365,19,19);
+   q.restore()
+ }
+ for(let x of [381,460,524]){
+   const y=49+x%47,a=12+(x%11);line('#573b47',[[x-a,y-5],[x-6,y-3],[x,y+2],[x+4,y-2],[x+a,y-6]],4)
+ }
+ function duck(x,y,s,baby){
+   q.save();q.translate(x,y);q.scale(s,s);
+   oval('#143b44a6',0,3,122,13);
+   line('#f4e6b0',[[-155,3],[-94,7],[-52,10],[42,10],[117,4]],3);
+   let body=baby?'#ffbf3d':'#fff7df';
+   poly(body,[[-115,-53],[-54,-37],[-60,-7],[-89,-18]]);oval(body,-14,-29,86,33,-.048);
+   oval(body,38,-50,38,44,-.30);oval(body,48,-83,37,35);
+   oval(baby?'#eda02a':'#ebdac0',-28,-31,51,19,-.07);
+   oval(baby?'#ffdb65':'#fffdf0',-39,-39,48,15,-.04);
+   poly('#ed782e',[[76,-86],[115,-74],[101,-65],[78,-66]]);
+   oval('#202527',57,-89,6.3,6.8);oval('#fff8ea',59,-91,2.1,2.1);
+   if(baby)poly(body,[[21,-109],[14,-126],[36,-116],[46,-125],[49,-108]]);
+   q.restore()
+ }
+ duck(733,586,1.1,false);duck(550,600,.49,true);
+ if(extra)duck(411,591,.47,true);
+ for(let i=0;i<20;i++){
+   let x=i<11?rnd()*217:969+rnd()*194,y=745+rnd()*45;
+   let r=rnd()*177;line('#123d3d',[[x,y],[x-7,y-r],[x-21,y-r-30]],6);
+   if(i%3==0)line('#743c2c',[[x-8,y-r],[x-21,y-r-33]],12)
+ }
+ // A fixed-size, uncompressed 24-bit bitmap. No forged metadata or padding.
+ const rgb=q.getImageData(0,0,w,h).data,bytes=new Uint8Array(54+w*h*3),dv=new DataView(bytes.buffer);
+ bytes.set([66,77]);for(const [p,v] of [[2,bytes.length],[10,54],[14,40],[18,w],[22,h],[34,w*h*3]])dv.setUint32(p,v,true);
+ dv.setUint16(26,1,true);dv.setUint16(28,24,true);
+ for(let y=0,d=54;y<h;y++){for(let i=(h-y-1)*w*4,j=i+w*4;i<j;i+=4){bytes[d++]=rgb[i+2];bytes[d++]=rgb[i+1];bytes[d++]=rgb[i]}}
+ return new Blob([bytes],{type:'image/bmp'})
+}
+function setView(i) {
+ chosen=i;
+ const item=list[i];
+ $('dname').textContent=letter(i)+'   ·   '+item.file.name;
+ $('db').textContent=exact(item.file.size)+(item.status?'   ·   '+item.status:'');
+ $('large').src=item.url;
+ $('reveal').hidden=!sample;
+ $('reveal').textContent=tracing?'Hide difference':'Show difference';
+ $('circle').hidden=!tracing;
+ $('note').textContent=tracing?(i===1?'B has a second duckling.':'Only one duckling here. Compare with B.'):'Use the letters or arrow keys to switch photos.';
+ Array.from($('sequence').children).forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+}
+$('large').onerror=()=>{$('note').textContent='No preview for this format. You can still check the file bytes.'};
+function openView(i){
+ tracing=false; $('sequence').replaceChildren();
+ list.forEach((v,j)=>{const b=ui('button',letter(j));b.onclick=()=>setView(j);$('sequence').append(b)});
+ setView(i);$('viewer').showModal();
+}
+$('close').onclick=()=>$('viewer').close();
+$('viewer').onkeydown=e=>{
+ if(e.key==="ArrowRight"||e.key==="ArrowLeft"){
+  e.preventDefault();setView((chosen+(e.key==='ArrowRight'?1:-1)+list.length)%list.length);
+  $('sequence').children[chosen].focus();
+ }
+};
+$('reveal').onclick=()=>{tracing=!tracing;setView(chosen)};
+function paint(){
+ const cards=document.createDocumentFragment();
+ list.forEach((item,i)=>{
+  let cell=ui('article','','card'+(item.status?(item.group?' match':' except'):''));
+  let btn=ui('button','','preview'),img=ui('img','');
+  const name=item.file.name;
+  img.alt='Open '+name;img.loading='lazy';
+  img.onerror=()=>{const f=ui('span','Preview unavailable');img.replaceWith(f)};
+  img.src=item.url;
+  btn.setAttribute('aria-label','Open '+letter(i)+' '+name);
+  btn.append(img,ui('span',letter(i),'id'));btn.onclick=()=>openView(i);
+  let info=ui('div','','info');
+  info.append(ui('div',name,'name'),ui('div',exact(item.file.size),'bytes'));
+  if(item.status)info.append(ui('div',item.status,'status'));
+  cell.append(btn,info);cards.append(cell)
+ });
+ $('grid').replaceChildren(cards)
+}
+function warn(text){$('alert').textContent=text;$('alert').hidden=!text}
+function prepare(files,demo=false) {
+ if(files.length>150){warn("Choose a batch of 150 photos or fewer. The current selection hasn't changed.");return}
+ const filtered=files.filter(f=>ok.test(f.name)&&f.size>0);
+ if(files.length&&!filtered.length){warn("No supported, nonempty photos found. Choose image files, not a folder.");return}
+ const delta=files.length-filtered.length;
+ warn(delta?String(delta)+" empty or unsupported item(s) skipped.":'');
+ ++token;sample=demo;reportText="";assertion=null;
+ $('viewer').close();$('large').removeAttribute('src');$('help').open=false;
+ list.forEach(item=>URL.revokeObjectURL(item.url));
+ list=filtered.map(file=>({file,url:URL.createObjectURL(file)}));
+ $('empty').hidden=!!list.length;
+ $('summary').hidden=$('reset').hidden=!list.length;
+ $('demo').hidden=demo;
+ $('heading').innerHTML=demo?'Three photos. <em>One copy.</em>':'Find <em>exact copies.</em>';
+ $('intro').textContent=demo?'Which two files match exactly? Open a picture to look closer.':'Compare photos by file contents, even if the names changed.';
+ $('headline').textContent=demo?'Sample files':list.length+' photo'+(list.length===1?'':'s')+' selected';
+ $('explain').textContent=list.length===1?'Select at least two photos together.':'File names can change. Compare the contents to be sure.';
+ $('back').hidden=$('report').hidden=true;
+ $('check').hidden=false;$('check').disabled=list.length<2;
+ $('grid').after($('summary'));
+ if(list.length>3)$('grid').before($('summary'));
+ paint();window.scrollTo(0,0)
+}
+function demo(){
+ const a=art(false),b=art(true);
+ prepare([a,b,a].map((blob,i)=>new File([blob],sampleNames[i],{type:blob.type})),true)
+}
+const block=512*1024;
+async function identical(a,b,task){
+ if(a.size!==b.size)return false;
+ for(let i=0;i<a.size;i+=block){
+  if(token!==task)throw Error('Selection changed');
+  const [x,y]=await Promise.all([a,b].map(async f=>new Uint8Array(await f.slice(i,i+block).arrayBuffer())));
+  if(x.length!==Math.min(block,a.size-i)||x.length!==y.length)throw Error('Incomplete read');
+  for(let j=0;j<x.length;j++)if(x[j]!==y[j])return false
+ }
+ return true
+}
+async function compare(){
+ if(list.length<2||$('check').disabled)return;
+ const task=++token;
+ $('check').disabled=true;
+ $('headline').textContent="Comparing files…";
+ const groups=new Map();
+ try {
+  for(let i=0;i<list.length;i++){
+   if(token!==task)return;
+   $('explain').textContent='Reading file '+(i+1)+' of '+list.length;
+   const f=list[i].file;
+   if(!groups.has(f.size))groups.set(f.size,[]);
+   const buckets=groups.get(f.size);let found=false;
+   for(const bucket of buckets){
+    if(await identical(list[bucket[0]].file,f,task)){bucket.push(i);found=true;break}
+   }
+   if(!found)buckets.push([i])
+  }
+  if(token!==task)return;
+  const pairs=Array.from(groups.values()).flat().filter(g=>g.length>1);
+  let copies=0,potential=0;
+  list.forEach(item=>{item.group=0;item.status="No exact match"});
+  pairs.forEach((g,j)=>{
+   copies+=g.length-1;potential+=(g.length-1)*list[g[0]].file.size;
+   g.forEach(i=>{list[i].group=j+1;list[i].status='Exact match  ·  Group '+(j+1)})
+  });
+  assertion={pairs,copies,potential};
+  $('headline').textContent=copies?copies+' extra '+(copies===1?'copy':'copies')+'  ·  '+size(potential)+' potential savings':'No exact copies found';
+  $('explain').textContent=copies?'Estimate if you keep one file per group. Nothing has been deleted.':'Different bytes can still look identical. Edits or metadata may have changed.';
+  reportText=['FILE CHECK LAB    /    EXACT PHOTO CHECK',sample?'Sample files':'Selected files',list.length+' files    ·    '+copies+' extra copies',exact(potential)+' of potential savings if you keep one per group.',"No files changed. Verify backups before removing photos.",'',...list.map((v,i)=>[letter(i),v.status,exact(v.file.size),v.file.name.replace(/[\r\n\t]/g,' ')].join("    |    "))].join('\r\n');
+  $('report').hidden=$('back').hidden=false;$('check').hidden=true;paint();
+  window.dispatchEvent(new Event(sample?'lab-sample':'lab-result'))
+ }catch(e){
+  if(task!==token)return;
+  $('headline').textContent='Check incomplete';$('explain').textContent='A file could not be read. Choose your photos again.';
+  $('check').disabled=false
+ }
+}
+$('back').onclick=()=>prepare(list.map(v=>v.file),sample);
+$('report').onclick=()=>{
+ const a=document.createElement('a');a.download="Photo check.txt";a.href=URL.createObjectURL(new Blob([reportText],{type:'text/plain;charset=utf-8'}));
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
+};
+$('check').onclick=compare;
+$('choose').onclick=$('emptyChoose').onclick=()=>$('picker').click();
+$('picker').onchange=()=>{if($('picker').files.length)prepare(Array.from($('picker').files));$('picker').value=''};
+$('reset').onclick=()=>prepare([]);
+$('demo').onclick=demo;
+window.addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('drag')});
+window.addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drag')});
+window.addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('drag');if(e.dataTransfer.files.length)prepare(Array.from(e.dataTransfer.files))});
+demo();
+</script>
+<nav data-online-only style="text-align:center;padding:11px 15px;font:600 15px/1.65 system-ui"><a style="color:inherit" href="../">All File Check Lab tools</a></nav></body>
+</html>
