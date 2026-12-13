@@ -118,7 +118,7 @@ dialog .line:last-child{margin:14px 0 0}
 <p>Choose up to 150 local files per batch. JPEG, PNG, GIF, WebP, BMP, AVIF, TIFF, HEIC, HEIF and DNG are accepted by filename. Preview support varies. Non-photo files, folders and empty files are skipped. Don't select the same item twice. Keep a separate backup before organizing photos.</p>
 </details><div class="fine"><span>File Check Lab</span><span>Free local photo check</span></div>
 <noscript>Enable JavaScript to run this local check.</noscript>
-<aside style="padding:18px 0;font:16px/1.55 system-ui;max-width:68ch"><a href="./photo-examples.zip" download style="color:inherit"><b>Download the five practice photos</b></a><br>Unzip the folder. First choose both IMG files, Lake trip and Vacation. Then try only Lake trip and Print size. Can you predict which copies match?</aside></main>
+<aside id="puffins" style="padding:16px 0 0;font:16px/1.55 system-ui;max-width:65ch"><b>Can you spot the copy?</b> In the puffin film all three photos have the same file size. Only two match byte for byte. <a href="./puffins.zip" download style="color:inherit">Download the three puffin photos (4.1 MB ZIP)</a>, unzip them and choose all three together.</aside><aside style="padding:18px 0;font:16px/1.55 system-ui;max-width:68ch"><a href="./photo-examples.zip" download style="color:inherit"><b>Download the five practice photos</b></a><br>Unzip the folder. First choose both IMG files, Lake trip and Vacation. Then try only Lake trip and Print size. Can you predict which copies match?</aside></main>
 <dialog id="viewer" aria-labelledby="dname">
 <div class="line"><div><div id="dname"></div><p id="db"></p></div><button id="close">Close</button></div>
 <div class="imgbox"><img id="large" alt="Selected photo preview"><div id="circle" hidden></div></div>
@@ -319,7 +319,7 @@ async function compare(){
   assertion={pairs,copies,potential};
   $('headline').textContent=copies?copies+' extra '+(copies===1?'copy':'copies')+'  ·  '+size(potential)+' potential savings':'No exact copies found';
   $('explain').textContent=copies?'Estimate if you keep one file per group. Nothing has been deleted.':'Different bytes can still look identical. Edits or metadata may have changed.';
-  reportText=['FILE CHECK LAB    /    EXACT PHOTO CHECK',sample?'Sample files':'Selected files',list.length+' files    ·    '+copies+' extra copies',exact(potential)+' of potential savings if you keep one per group.',"No files changed. Verify backups before removing photos.",'',...list.map((v,i)=>[letter(i),v.status,exact(v.file.size),v.file.name.replace(/[\r\n\t]/g,' ')].join("    |    "))].join('\r\n');
+  reportText=['FILE CHECK LAB    /    EXACT PHOTO CHECK',sample?'Sample files':'Selected files',list.length+(list.length===1?' file':' files')+'    ·    '+copies+' extra '+(copies===1?'copy':'copies'),exact(potential)+' of potential savings if you keep one per group.',"No files changed. Verify backups before removing photos.",'',...list.map((v,i)=>[letter(i),v.status,exact(v.file.size),v.file.name.replace(/[\r\n\t]/g,' ')].join("    |    "))].join('\r\n');
   $('report').hidden=$('back').hidden=false;$('check').hidden=true;paint();if(sample){window.dispatchEvent(new CustomEvent('fcl',{detail:'sample'}));}else{window.dispatchEvent(new CustomEvent('fcl',{detail:'success'}));}
   window.dispatchEvent(new Event(sample?'lab-sample':'lab-result'))
  }catch(e){
