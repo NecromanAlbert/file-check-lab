@@ -23,6 +23,10 @@ The checker compares **assignments**. A shared image might be correct. A renamed
 - [Test a PDF invoice](https://necromanalbert.github.io/file-check-lab/invoice/?via=github) for a reading-order error.
 - [Make a stickman MP4](https://necromanalbert.github.io/file-check-lab/fliptrack/?via=github) or [animate a satellite in orbit](https://necromanalbert.github.io/file-check-lab/orbit/?via=github).
 
+## Does the old link still point to the same product?
+
+[Check product redirects by SKU](https://necromanalbert.github.io/file-check-lab/routes/?via=github). In the example, both jackets exist in the new catalogue. Only one has SKU 0409. Compare old paths, proposed redirects and new products without a store login. This checks file agreement only. Verify live responses separately.
+
 ## Local use
 
 No build required. Open the tool folder's index.html in a current desktop browser, or use the downloadable project ZIP where available. Video export depends on browser codec support.

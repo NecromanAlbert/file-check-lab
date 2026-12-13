@@ -7,5 +7,6 @@ https://necromanalbert.github.io/file-check-lab/invoice/
 https://necromanalbert.github.io/file-check-lab/orbit/
 https://necromanalbert.github.io/file-check-lab/pendulum/
 https://necromanalbert.github.io/file-check-lab/photos/
+https://necromanalbert.github.io/file-check-lab/routes/
 https://necromanalbert.github.io/file-check-lab/stick/
 https://necromanalbert.github.io/file-check-lab/variants/
