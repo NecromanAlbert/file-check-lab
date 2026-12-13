@@ -100,6 +100,7 @@ dialog .line:last-child{margin:14px 0 0}
 <div class="btns">
 <input id="picker" type="file" hidden accept="image/jpeg,image/png,image/webp,image/avif,image/gif,image/bmp,image/tiff,.jfif,.heic,.heif,.dng" multiple>
 <button class="solid" id="choose"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 5h7l2 3h9v12H3zM3 10h18"/></svg>Choose photos</button>
+<button class="naked" id="puffinSet" hidden>Try puffins</button>
 <button class="naked" id="demo" hidden>Try sample</button>
 <button class="naked" id="reset">Clear</button>
 </div></div>
@@ -216,7 +217,8 @@ function setView(i) {
  $('reveal').hidden=!sample;
  $('reveal').textContent=tracing?'Hide difference':'Show difference';
  $('circle').hidden=!tracing;
- $('note').textContent=tracing?(i===1?'B has a second duckling.':'Only one duckling here. Compare with B.'):'Use the letters or arrow keys to switch photos.';
+ $('circle').style.cssText=sample==='puffin'?'top:46%;left:72%;width:16%;height:24%':'';
+ $('note').textContent=tracing&&sample==='puffin'?puffinHint(i):tracing?(i===1?'B has a second duckling.':'Only one duckling here. Compare with B.'):'Use the letters or arrow keys to switch photos.';
  Array.from($('sequence').children).forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
 }
 $('large').onerror=()=>{$('note').textContent='No preview for this format. You can still check the file bytes.'};
@@ -264,7 +266,9 @@ function prepare(files,demo=false) {
  list=filtered.map(file=>({file,url:URL.createObjectURL(file)}));
  $('empty').hidden=!!list.length;
  $('summary').hidden=$('reset').hidden=!list.length;
- $('demo').hidden=demo;
+ $('demo').hidden=demo===true;
+ $('puffinSet').hidden=demo!==true;
+ $('demo').textContent=demo==='puffin'?'Try ducklings':'Try sample';
  $('heading').innerHTML=demo?'Three photos. <em>One copy.</em>':'Find <em>exact copies.</em>';
  $('intro').textContent=demo?'Which two files match exactly? Open a picture to look closer.':'Compare photos by file contents, even if the names changed.';
  $('headline').textContent=demo?'Sample files':list.length+' photo'+(list.length===1?'':'s')+' selected';
@@ -331,7 +335,7 @@ async function compare(){
 $('back').onclick=()=>prepare(list.map(v=>v.file),sample);
 $('report').onclick=()=>{
  const a=document.createElement('a');a.download="Photo check.txt";a.href=URL.createObjectURL(new Blob([reportText],{type:'text/plain;charset=utf-8'}));
- a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);window.dispatchEvent(new CustomEvent('fcl',{detail:'download'}));
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);if(!sample){window.dispatchEvent(new CustomEvent('fcl',{detail:'download'}));}
 };
 $('check').onclick=compare;
 $('choose').onclick=$('emptyChoose').onclick=()=>$('picker').click();
@@ -341,9 +345,64 @@ $('demo').onclick=demo;
 window.addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('drag')});
 window.addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drag')});
 window.addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('drag');if(e.dataTransfer.files.length)prepare(Array.from(e.dataTransfer.files))});
-demo();
+// Only fetch this public, fixed practice set. Never read a file path from the URL.
+const puffinInfo={"items": [{"name": "PIER_01.bmp", "offset": 41, "compressed": 1354639, "length": 3145782}, {"name": "PIER_02.bmp", "offset": 1354721, "compressed": 1353064, "length": 3145782}, {"name": "Favorite.bmp", "offset": 2707827, "compressed": 1354639, "length": 3145782}], "zipSize": 4062660, "sha256": "df78ab53fde8c6ab66071847dbaadcc44b60c3821aed497236215c3311081e89"};
+const puffinBtn=$('puffinSet');
+let puffinTask=0;
+function puffinHint(i) {
+ return i===1?'B lifts its wing. A and C keep it down.':'Watch the wing on the right. Compare with B.';
+}
+async function playPuffins() {
+ const turn=++puffinTask;
+ const previous=token;
+ const stillNeeded=()=>puffinTask===turn&&previous===token;
+ const timer=new AbortController();
+ const clock=setTimeout(()=>timer.abort(),20000);
+ puffinBtn.disabled=true;
+ puffinBtn.textContent='Loading puffins…';
+ try {
+  const stream=new DecompressionStream('deflate-raw');
+  const response=await fetch('./puffins.zip',{credentials:'omit',signal:timer.signal});
+  if(!response.ok)throw Error('Practice set unavailable');
+  const buf=await response.arrayBuffer();
+  if(!stillNeeded())return;
+  if(buf.byteLength!==puffinInfo.zipSize)throw Error('Incomplete transfer');
+  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buf)),a=>a.toString(16).padStart(2,'0')).join('');
+  if(digest!==puffinInfo.sha256)throw Error('Practice set changed');
+  const photos=[];
+  for(const item of puffinInfo.items) {
+   if(!stillNeeded())return;
+   const raw=new Blob([buf.slice(item.offset,item.offset+item.compressed)]);
+   const unpack=photos.length===0?stream:new DecompressionStream('deflate-raw');
+   const bytes=await new Response(raw.stream().pipeThrough(unpack)).arrayBuffer();
+   if(bytes.byteLength!==item.length)throw Error('Incomplete photo');
+   photos.push(new File([bytes],item.name,{type:'image/bmp'}));
+  }
+  if(!stillNeeded())return;
+  prepare(photos,'puffin');
+ }catch(e) {
+  if(stillNeeded()){
+   if(!list.length)demo();
+   warn('The puffins did not load. Try the duck photos here or use the puffin ZIP below.');
+  }
+ }finally{
+  clearTimeout(clock);
+  if(turn===puffinTask){
+   puffinBtn.disabled=false;
+   puffinBtn.textContent='Try puffins';
+  }
+ }
+}
+puffinBtn.onclick=playPuffins;
+if(new URLSearchParams(location.search).get('set')==='puffins') {
+ prepare([]);
+ $('heading').textContent='Spot the copy.';
+ $('intro').textContent='Opening three practice photos. Your own files stay on your device.';
+ playPuffins();
+}else demo();
+
 </script>
-<nav data-online-only style="text-align:center;padding:11px 15px;font:600 15px/1.65 system-ui"><a style="color:inherit" href="../">All File Check Lab tools</a></nav><script data-online-only>(()=>{window.addEventListener('lab-edit',()=>{window.dispatchEvent(new CustomEvent('fcl',{detail:'edited'}));},{once:true});document.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest?.('a[download][href$="photo-examples.zip"]')){window.dispatchEvent(new CustomEvent('fcl',{detail:'sample'}));}});})();</script><div data-online-only style="margin:0 auto;padding:12px 14px 20px;max-width:720px;text-align:center;font:14px/1.55 system-ui;overflow-wrap:anywhere;box-sizing:border-box"><div style="margin:0 auto 10px">One-question poll · no purchase &nbsp; <button type="button" data-fcl-vote style="font:600 14px/1.5 system-ui;color:#153b37;background:#e1f7ed;border:1px solid #80bbaa;padding:6px 12px;border-radius:7px">I'd pay for a custom version</button></div>
+<nav data-online-only style="text-align:center;padding:11px 15px;font:600 15px/1.65 system-ui"><a style="color:inherit" href="../">All File Check Lab tools</a></nav><script data-online-only>(()=>{window.addEventListener('lab-edit',()=>{window.dispatchEvent(new CustomEvent('fcl',{detail:'edited'}));},{once:true});document.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest?.('a[download][href$="photo-examples.zip"],a[download][href$="puffins.zip"]')){window.dispatchEvent(new CustomEvent('fcl',{detail:'sample'}));}});})();</script><div data-online-only style="margin:0 auto;padding:12px 14px 20px;max-width:720px;text-align:center;font:14px/1.55 system-ui;overflow-wrap:anywhere;box-sizing:border-box"><div style="margin:0 auto 10px">One-question poll · no purchase &nbsp; <button type="button" data-fcl-vote style="font:600 14px/1.5 system-ui;color:#153b37;background:#e1f7ed;border:1px solid #80bbaa;padding:6px 12px;border-radius:7px">I'd pay for a custom version</button></div>
     <details><summary style="cursor:pointer">Files stay on this device · Usage counts &amp; opt-out</summary>
     <div style="margin:10px 0">We send the tool, referral category or tutorial code, action counts and a temporary random code to Google Apps Script. No files, names, edits, amounts or full URLs are sent. Google receives normal connection data. This tab starts a new session after 30 minutes of inactivity. We keep daily totals and use a temporary cache to avoid duplicates. Offline kits do not report activity.</div>
     <button data-fcl-stop type="button" style="background:transparent;border:1px solid currentColor;color:inherit;font:inherit;padding:5px 10px">Stop counting in this tab</button></details></div>
