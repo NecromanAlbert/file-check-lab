@@ -217,7 +217,7 @@ function setView(i) {
  $('reveal').hidden=!sample;
  $('reveal').textContent=tracing?'Hide difference':'Show difference';
  $('circle').hidden=!tracing;
- $('circle').style.cssText=sample==='puffin'?'top:46%;left:72%;width:16%;height:24%':'';
+ $('circle').style.cssText=sample==='puffin'?'top:42%;left:60%;width:19%;height:25%':'';
  $('note').textContent=tracing&&sample==='puffin'?puffinHint(i):tracing?(i===1?'B has a second duckling.':'Only one duckling here. Compare with B.'):'Use the letters or arrow keys to switch photos.';
  Array.from($('sequence').children).forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
 }
