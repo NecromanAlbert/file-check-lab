@@ -5,10 +5,10 @@
   const page = document.currentScript.dataset.tool;
   const dst = 'https://script.google.com/macros/s/AKfycbyX113oPbTw0NQp0nNe88d18OR1PM07YWLOBWpEWwKgbbpRdCzaMmJmWyRMdFOWbd1ShA/exec';
   const fields = ['visit','edited','start','success','download','retry','failure','kit','sample','interest','landing','engaged','postResultVote','offer','postResultOffer'];
-  // The v4 wire format is fixed at 15 counters. The variants checker has
-  // neither retries nor kits. report.py separates its two named counters
-  // from other tools before producing any aggregate, JSON or CSV.
-  if(page==='variants'){fields[5]='reviewClick';fields[7]='reviewAfterFile'}
+  // Neither catalogue checker has retries or kits. Keep v4 slots stable.
+  // The report separates their two review counters before any aggregation.
+  const offersReview=page==='variants'||page==='routes';
+  if(offersReview){fields[5]='reviewClick';fields[7]='reviewAfterFile'}
   const videos = 'uxuEEzX7pug Pow9_wZ19MU gKotAiw2Aj4 pMrmeJUMtWw 2gOFmA5NpTw RWEchCI11EA a7tF3M7aXy4 pk0-e2OZaYM'.split(' ');
   const prefix = 'fcl-v1-';
   const read = k => { try { return sessionStorage.getItem(prefix+k); } catch { return null; } };
@@ -17,7 +17,7 @@
   if(query.has('qa')) write('qa',query.get('qa'));
   const test = query.get('qa')||read('qa');
   const q = +(test === 'proof');
-  const campaigns = 'variant_video yt_profile github google bing duckduckgo indexnow kipfound directory shopify reddit hn social referral newsletter'.split(' ');
+  const campaigns = 'variant_video route_video yt_profile github google bing duckduckgo indexnow kipfound directory shopify reddit hn social referral newsletter'.split(' ');
   const tag = [...videos,...campaigns].includes(query.get('via')) ? query.get('via') : null;
   let source='direct';
   try {
@@ -80,7 +80,7 @@
   addEventListener('fcl',e=>{if(localActions.includes(e.detail))count(e.detail)});
   for(const evt of ['click','auxclick'])document.addEventListener(evt,e=>{
     if(e.isTrusted&&e.button<2&&e.target.closest?.('[data-fcl-offer]')){count('offer');flush()}
-    if(page==='variants'&&e.isTrusted&&e.button<2&&e.target.closest?.('a#askReview')){count('reviewClick');flush()}
+    if(offersReview&&e.isTrusted&&e.button<2&&e.target.closest?.('a#askReview')){count('reviewClick');flush()}
   },true);
   const opened=performance.now();
   function engaged(e){
