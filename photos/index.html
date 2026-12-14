@@ -324,6 +324,8 @@ async function compare(){
   $('headline').textContent=copies?copies+' extra '+(copies===1?'copy':'copies')+'  ·  '+size(potential)+' potential savings':'No exact copies found';
   $('explain').textContent=copies?'Estimate if you keep one file per group. Nothing has been deleted.':'Different bytes can still look identical. Edits or metadata may have changed.';
   reportText=['FILE CHECK LAB    /    EXACT PHOTO CHECK',sample?'Sample files':'Selected files',list.length+(list.length===1?' file':' files')+'    ·    '+copies+' extra '+(copies===1?'copy':'copies'),exact(potential)+' of potential savings if you keep one per group.',"No files changed. Verify backups before removing photos.",'',...list.map((v,i)=>[letter(i),v.status,exact(v.file.size),v.file.name.replace(/[\r\n\t]/g,' ')].join("    |    "))].join('\r\n');
+  $('back').textContent=sample?'Use your own photos':'Check again';
+  $('back').classList.toggle('solid',Boolean(sample));
   $('report').hidden=$('back').hidden=false;$('check').hidden=true;paint();if(sample){window.dispatchEvent(new CustomEvent('fcl',{detail:'sample'}));}else{window.dispatchEvent(new CustomEvent('fcl',{detail:'success'}));}
   window.dispatchEvent(new Event(sample?'lab-sample':'lab-result'))
  }catch(e){
@@ -332,7 +334,7 @@ async function compare(){
   $('check').disabled=false
  }
 }
-$('back').onclick=()=>prepare(list.map(v=>v.file),sample);
+$('back').onclick=()=>sample?$('picker').click():prepare(list.map(v=>v.file),false);
 $('report').onclick=()=>{
  const a=document.createElement('a');a.download="Photo check.txt";a.href=URL.createObjectURL(new Blob([reportText],{type:'text/plain;charset=utf-8'}));
  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);if(!sample){window.dispatchEvent(new CustomEvent('fcl',{detail:'download'}));}
