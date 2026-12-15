@@ -17,7 +17,39 @@ input[type=text]{position:absolute;display:none;padding:.45em;border-radius:.4em
 footer{font-size:13px;padding:9px;text-align:center}a{color:#c5ef7b}
 button{background:#252b42;color:#edf1ff;border:1px solid #545f79;border-radius:6px;padding:8px;font:inherit;cursor:pointer}
 dialog{max-width:min(90%,580px);background:#22283b;border:1px solid #7180a2;border-radius:14px;line-height:1.55;color:#f6f8ff;padding:24px}dialog::backdrop{background:#101320ab}dialog b{color:#b7eb76}h2{margin:0}p{margin:.8em 0}
-@media(max-aspect-ratio:11/10){main{min-width:680px;align-self:flex-start}footer{text-align:left}}@media(max-height:480px){main{width:min(100%,calc(100dvh * 1.77778))}footer{display:none}}
+@media(max-height:480px){main{width:min(100%,calc(100dvh * 1.77778))}footer{display:none}}
+#compact{display:none}
+@media(max-width:700px){
+ main{width:100%;padding:12px 12px 0}
+ #app,.desktopNote{display:none}
+ #compact{display:block;color:#f4f6ff}
+ #compact header,#compact .row{display:flex;align-items:center;gap:8px}
+ #compact header{justify-content:space-between;margin-bottom:12px}
+ #compact strong{font-size:21px;letter-spacing:-.5px}
+ #compact strong::before{content:"◇";color:#bffa74;margin-right:6px}
+ #compact button,#compact select,#mLine,#mRetry{min-height:44px;border-radius:10px;padding:10px 12px;font-size:16px}
+ #compact button{font-weight:600}
+ #compact button:disabled{opacity:.6}
+ #compact #mExport{background:#bffa74;color:#141c32;border:0;font-weight:750;padding:10px 16px}
+ #mobileStage{border-radius:11px;touch-action:pan-y pinch-zoom}
+ #compact fieldset{border:0;padding:0;margin:0;min-width:0}
+ #compact .row{margin:10px 0}
+ #mPlay{width:83px}
+ #compact output{font:600 14px ui-monospace,monospace;min-width:54px;text-align:right}
+ #compact input[type=range]{accent-color:#bffa74;min-width:0;width:100%;margin:0;height:44px}
+ #compact .track{position:relative;flex:1}
+ #mMarks{position:absolute;left:8px;right:8px;bottom:4px;pointer-events:none}
+ #mMarks i{position:absolute;background:#a8b3d0;width:5px;height:5px;transform:translateX(-50%) rotate(45deg)}
+ #compact .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #compact label{display:grid;gap:5px;font-size:13px;font-weight:600;color:#c8d1e5}
+ #compact select,#mLine{width:100%;background:#1d2235;border:1px solid #545f79;color:white;min-width:0}
+ #compact .full{grid-column:1/-1}
+ #compact .spread>*{flex:1;padding-inline:5px;font-size:14px}
+ #mStatus{display:block;color:#c8d1e5;line-height:1.4;font-size:14px;padding:9px 0 0;overflow-wrap:anywhere}
+ #mRetry:not([hidden]){display:inline-flex;align-items:center;padding-left:0}
+ #compact summary{padding:12px 0;font-weight:600;color:#c5ef7b;cursor:pointer}
+ footer{display:block;line-height:1.8}
+}
 #colors{width:min(92%,370px)}#colors label,#colors section{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:.9em 0}
 #colors input{cursor:pointer;width:106px;height:40px;padding:2px;border-radius:7px;border:1px solid #7180a2;background:#171b2a}
 #colors section{margin:24px 0 0}#colors button:last-child{background:#bffa74;color:#141c32;font-weight:700;padding:8px 17px}#colors button:first-child{margin-right:auto}
@@ -28,8 +60,30 @@ dialog{max-width:min(90%,580px);background:#22283b;border:1px solid #7180a2;bord
 <canvas id="app" width="1600" height="900" tabindex="0" aria-label="Pose Hop animation workspace. Press Space to preview, arrow keys to step, A to insert a key and Delete to remove one. Use Help below for a guide."></canvas>
 <input id="words" maxlength="36" type="text" placeholder="Type a short line" aria-label="Caption for this pose">
 <input id="upload" type="file" hidden accept=".json,application/json">
+<section id="compact" aria-label="Pose Hop animation editor">
+<header><strong>Pose Hop</strong><button id="mExport">Export video ↗</button></header>
+<canvas id="mobileStage" width="1280" height="720" aria-label="Animation preview"></canvas>
+<span id="mStatus" role="status"></span>
+<a id="mRetry" download="pose-hop.webm" hidden>Save last video again</a>
+<fieldset id="mTools">
+<div class="row"><button id="mPlay">Play</button><div class="track"><input id="mTime" aria-label="Time in seconds" type="range" min="0" max="6" step=".01" value="0"><span id="mMarks" aria-hidden="true"></span></div><output id="mClock" for="mTime">0.00s</output></div>
+<div class="row spread"><button id="mPrev">‹ Previous</button><button id="mNext">Next pose ›</button><button id="mUndo">Undo</button></div>
+<div class="grid">
+<label>Pose<select id="mPose"></select></label><label>Ball path<select id="mBall"></select></label>
+<label class="full">Speech bubble<input id="mLine" type="search" maxlength="36" placeholder="Add a short line" autocomplete="off"></label>
+<label>Position<input id="mX" type="range" min="12" max="88"></label><label>Lift<input id="mH" type="range" min="0" max="240"></label>
+<button id="mColors">Colors</button><button id="mSave">Save project</button>
+</div>
+<details><summary>More editing tools</summary>
+<div class="grid">
+<label class="full">Motion into pose<select id="mEase"></select></label>
+<button id="mRemove">Delete pose</button><button id="mOpen">Open project</button>
+<button id="mBlank">Blank</button><button id="mExample">Example</button>
+</div>
+<p>Slide to any time and make an edit to add a pose. Each dot marks a pose. To move a dot, open the project on desktop.</p></details>
+</fieldset></section>
 </main>
-<footer>Designed for desktop · Local editing · <a href="#" id="guide">Help &amp; shortcuts</a> · <a id="offline" href="#">Download offline editor</a></footer>
+<footer>Local editing · <a href="#" id="guide">Help<span class="desktopNote"> &amp; shortcuts</span></a> · <a id="offline" href="#">Download offline editor</a></footer>
 <dialog id="colors" aria-labelledby="colorTitle"><h2 id="colorTitle">Scene colors</h2>
 <label>Background <input type="color" id="backColor"></label>
 <label>Ball <input type="color" id="ballColor"></label>
@@ -192,7 +246,59 @@ function icon(g,name,on,x,y){
  }
  g.drawImage(icons[id],x,y,77,52)
 }
+// Both layouts edit the same timeline. Export always renders the clean 1280×720 stage.
+const narrow=matchMedia('(max-width:700px)'),mobileStage=$('mobileStage').getContext('2d',{alpha:false});
+let markTimes='',lastVideo='';
+function compactUI(){
+ game(mobileStage);
+ const p=at()||frame(t),times=keys.map(k=>k.t).join(',');
+ if(markTimes!==times){
+  $('mMarks').replaceChildren(...keys.map(k=>{const n=document.createElement('i');n.style.left=k.t/L*100+'%';return n}));
+  markTimes=times;
+ }
+ $('mTime').value=t;
+ $('mClock').textContent=t.toFixed(2)+'s';
+ $('mPlay').textContent=playing?'Pause':'Play';
+ $('mTools').disabled=$('mExport').disabled=recording;
+ $('mExport').textContent=recording?'Recording…':'Export video ↗';
+ $('mUndo').disabled=!history.length;
+ $('mRemove').disabled=!at()||t===0;
+ $('mPrev').disabled=t<=0;
+ $('mNext').disabled=t>=keys[keys.length-1].t;
+ $('mPose').value=p.p;$('mEase').value=p.e;$('mBall').value=mode;
+ $('mX').value=Math.round(p.x);$('mH').value=Math.round(p.h);
+ if(document.activeElement!==$('mLine'))$('mLine').value=p.s;
+ const status=recording?'Keep this tab open while the video records.':toast||'6 seconds · Silent WebM · Choose a pose or press Play.';
+ if($('mStatus').textContent!==status)$('mStatus').textContent=status;
+}
+function onMobile(fn){
+ return ()=>{if(recording)return;playing=false;fn();ui(screen)};
+}
+for(const [id,choices,prop] of [['mPose',poseNames,'p'],['mEase',eases,'e'],['mBall',ballModes,'']]){
+ const el=$(id);
+ el.replaceChildren(...choices.map(name=>new Option(name,name)));
+ el.onchange=onMobile(()=>{if(prop)edit(prop,el.value);else{remember();mode=el.value}});
+}
+for(const [id,prop] of [['mX','x'],['mH','h']]){
+ const el=$(id);
+ let sliding=false;
+ el.oninput=onMobile(()=>{if(!sliding)remember();sliding=true;add()[prop]=el.valueAsNumber});
+ el.onchange=el.onblur=()=>{sliding=false};
+}
+$('mLine').onfocus=onMobile(()=>{});
+$('mLine').onchange=onMobile(()=>{const s=$('mLine').value.trim();if(s!==frame(t).s)edit('s',s)});
+$('mLine').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+$('mTime').oninput=onMobile(()=>jump($('mTime').valueAsNumber));
+$('mPlay').onclick=()=>{if(!recording){play();ui(screen)}};
+$('mPrev').onclick=onMobile(()=>{t=[...keys].reverse().find(k=>k.t<t-.004)?.t??0});
+$('mNext').onclick=onMobile(()=>{t=keys.find(k=>k.t>t+.004)?.t??keys[keys.length-1].t});
+for(const [id,action] of Object.entries({mColors:showColors,mUndo:undo,mOpen:()=>upload.click(),mSave:saveProject,mRemove:remove,mExample:()=>reset(false),mBlank:()=>reset(true)})){
+ $(id).onclick=onMobile(action);
+}
+$('mExport').onclick=onMobile(exportVideo);
+narrow.addEventListener('change',()=>{wordBox.blur();$('mLine').blur();drag=null;ui(screen)});
 function ui(g){
+ if(narrow.matches){buttons=[];compactUI();return}
  buttons=[];rect(g,0,0,W,H,0,navy);rect(g,0,0,W,74,0,'#101321');
  diamond(g,47,37,20,mint);diamond(g,47,37,8,ink);
  label(g,'Pose Hop',83,34,33,white,850);label(g,'06 SEC',258,37,16,mute,750);
@@ -313,7 +419,7 @@ app.addEventListener('pointermove',e=>{
 });
 for(const ev of ['pointerup','pointercancel','lostpointercapture'])app.addEventListener(ev,()=>drag=null);
 document.addEventListener('keydown',e=>{
- if(recording||e.target!==app||$('help').open)return;
+ if(recording||narrow.matches||e.target!==app||$('help').open)return;
  const key=e.key.toLowerCase();
  if((e.ctrlKey||e.metaKey)&&key==='z'){e.preventDefault();playing=false;undo();ui(screen);return}
  const name={' ':'Play','a':'Add','arrowleft':'Back','arrowright':'Next','delete':'Delete','backspace':'Delete'}[key];
@@ -321,7 +427,11 @@ document.addEventListener('keydown',e=>{
 });
 function download(blob,name){
  const link=document.createElement('a');const u=URL.createObjectURL(blob);
- link.href=u;link.download=name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+ if(name==='pose-hop.webm'){
+  if(lastVideo)URL.revokeObjectURL(lastVideo);
+  lastVideo=u;$('mRetry').href=u;$('mRetry').hidden=false;
+ }else setTimeout(()=>URL.revokeObjectURL(u),60000);
+ link.href=u;link.download=name;document.body.append(link);link.click();link.remove();
 }
 function saveProject(){download(new Blob([snapshot()],{type:'application/json'}),'pose-hop.json');window.dispatchEvent(new CustomEvent('fcl',{detail:'kit'}));message('Editable project saved to your downloads.')}
 function valid(d){
@@ -340,11 +450,12 @@ upload.onchange=async()=>{
 async function exportVideo(){
  if(recording)return;
  window.dispatchEvent(new CustomEvent('fcl',{detail:'start'}));let reported=false;const reportFailure=()=>{if(!reported){reported=true;window.dispatchEvent(new CustomEvent('fcl',{detail:'failure'}));}};if(!window.MediaRecorder||!app.captureStream)return reportFailure(),message('WebM recording unavailable. Try desktop Chrome or Edge.');
- const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(s=>MediaRecorder.isTypeSupported(s));
+ const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(s=>MediaRecorder.isTypeSupported?.(s));
  if(!mime)return reportFailure(),message('WebM not supported. Try desktop Chrome or Edge.');
  const c=document.createElement('canvas');c.width=1280;c.height=720;
+ const returnTime=narrow.matches?t:null;
  let stream,rec,blocks=[],fail=false;
- function done(){if(stream)stream.getTracks().forEach(q=>q.stop());recording=false;ui(screen)}
+ function done(){if(stream)stream.getTracks().forEach(q=>q.stop());recording=false;if(returnTime!==null)t=returnTime;ui(screen)}
  try{
   const g=c.getContext('2d',{alpha:false});game(g,0);stream=c.captureStream(30);
   rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000});
@@ -353,7 +464,7 @@ async function exportVideo(){
   rec.onstop=()=>{
    done();
    if(!fail&&blocks.length){
-    const b=new Blob(blocks,{type:'video/webm'});download(b,'pose-hop.webm');window.dispatchEvent(new CustomEvent('fcl',{detail:'success'}));window.dispatchEvent(new CustomEvent('fcl',{detail:'download'}));window.dispatchEvent(new Event('lab-export'));message('Video ready · Silent WebM downloaded.');
+     const b=new Blob(blocks,{type:'video/webm'});download(b,'pose-hop.webm');window.dispatchEvent(new CustomEvent('fcl',{detail:'success'}));window.dispatchEvent(new CustomEvent('fcl',{detail:'download'}));window.dispatchEvent(new Event('lab-export'));message('Video ready · Check your downloads.');
    }else reportFailure(),message('Recording interrupted. Keep this tab in front and try again.')
   };
   playing=false;t=0;recording=true;rec.start();let base=performance.now();
@@ -370,7 +481,7 @@ async function exportVideo(){
  }catch(err){done();reportFailure();message('Video recorder failed. Try a current desktop Chrome or Edge browser.')}
 }
 $('guide').onclick=e=>{e.preventDefault();$('help').showModal()};
-$('offline').onclick=e=>{e.preventDefault();const doc=document.documentElement.cloneNode(true);doc.querySelectorAll('[data-online-only]').forEach(n=>n.remove());doc.querySelector('#words').removeAttribute('style');doc.querySelector('#help').removeAttribute('open');download(new Blob(['<!doctype html>\n'+doc.outerHTML],{type:'text/html;charset=utf-8'}),'Pose-Hop.html');window.dispatchEvent(new CustomEvent('fcl',{detail:'kit'}));};
+$('offline').onclick=e=>{e.preventDefault();const doc=document.documentElement.cloneNode(true);doc.querySelectorAll('[data-online-only]').forEach(n=>n.remove());doc.querySelector('#words').removeAttribute('style');doc.querySelectorAll('dialog').forEach(n=>n.removeAttribute('open'));const retry=doc.querySelector('#mRetry');retry.hidden=true;retry.removeAttribute('href');doc.querySelector('#mTools').disabled=false;doc.querySelector('#mExport').disabled=false;download(new Blob(['<!doctype html>\n'+doc.outerHTML],{type:'text/html;charset=utf-8'}),'Pose-Hop.html');window.dispatchEvent(new CustomEvent('fcl',{detail:'kit'}));};
 ui(screen);setInterval(()=>{if(toast&&performance.now()>toastUntil&&!playing&&!recording){toast='';ui(screen)}},300);
 </script>
 <nav data-online-only style="text-align:center;padding:11px 15px;font:600 15px/1.65 system-ui"><a style="color:inherit" href="../">All File Check Lab tools</a> &nbsp; · &nbsp; <a style="color:inherit" href="./project.zip" download>Download project ZIP</a></nav><script data-online-only>(()=>{window.addEventListener('lab-edit',()=>{window.dispatchEvent(new CustomEvent('fcl',{detail:'edited'}));},{once:true});document.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest?.('a[download][href$=".zip"]')){window.dispatchEvent(new CustomEvent('fcl',{detail:'kit'}));}});})();</script><div data-online-only style="margin:0 auto;padding:12px 14px 20px;max-width:720px;text-align:center;font:14px/1.55 system-ui;overflow-wrap:anywhere;box-sizing:border-box"><div style="margin:0 auto 10px">One-question poll · no purchase &nbsp; <button type="button" data-fcl-vote style="font:600 14px/1.5 system-ui;color:#153b37;background:#e1f7ed;border:1px solid #80bbaa;padding:6px 12px;border-radius:7px">I'd pay for a custom version</button></div>
