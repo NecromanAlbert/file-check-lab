@@ -397,7 +397,24 @@ window.addEventListener('resize',update);
 window.drawFrame=n=>{st.play=false;st.clean=true;st.t=((n/30)%st.T+st.T)%st.T;update()};
 update();requestAnimationFrame(frame);
 </script><nav data-online-only style="text-align:center;padding:11px 15px;font:600 15px/1.65 system-ui"><a style="color:inherit" href="../">All File Check Lab tools</a> &nbsp; · &nbsp; <a style="color:inherit" href="./project.zip" download>Download project ZIP</a></nav><script data-online-only>(()=>{window.addEventListener('lab-edit',()=>{window.dispatchEvent(new CustomEvent('fcl',{detail:'edited'}));},{once:true});document.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest?.('a[download][href$=".zip"]')){window.dispatchEvent(new CustomEvent('fcl',{detail:'kit'}));}});document.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest?.('#saveLink[download][href]')){window.dispatchEvent(new CustomEvent('fcl',{detail:'retry'}));}});})();</script><div data-online-only style="margin:0 auto;padding:12px 14px 20px;max-width:720px;text-align:center;font:14px/1.55 system-ui;overflow-wrap:anywhere;box-sizing:border-box"><div style="margin:0 auto 10px">One-question poll · no purchase &nbsp; <button type="button" data-fcl-vote style="font:600 14px/1.5 system-ui;color:#153b37;background:#e1f7ed;border:1px solid #80bbaa;padding:6px 12px;border-radius:7px">I'd pay for a custom version</button></div>
+    <details data-custom style="margin:12px auto 16px;max-width:480px;text-align:left;background:#131f32;border:1px solid #354663;border-radius:12px;color:#ebf1ff">
+      <summary style="cursor:pointer;color:#6df1e1;font-size:16px;font-weight:650;padding:13px 15px">What would you change?</summary>
+      <div style="padding:0 15px 15px">
+        <p style="margin:0">Name one change and what you’d use it for.</p>
+        <p style="margin:7px 0;color:#c5d5e8">“I’d add a note as each ball crosses the center for a music lesson.”</p>
+        <a data-fcl-offer href="https://www.youtube.com/watch?v=a7tF3M7aXy4" target="_blank" rel="noopener noreferrer" style="display:inline-block;font-weight:650;padding:11px 0;color:#6df1e1">Comment on the YouTube tutorial ↗</a>
+        <div style="color:#bbc9db;font-size:13px">Optional and public. Leave out personal details and links. Nothing is posted for you.</div>
+      </div>
+    </details>
     <details><summary style="cursor:pointer">Files stay on this device · Usage counts &amp; opt-out</summary>
     <div style="margin:10px 0">We send the tool, referral category or tutorial code, action counts and a temporary random code to Google Apps Script. No files, names, edits, amounts or full URLs are sent. Google receives normal connection data. This tab starts a new session after 30 minutes of inactivity. We keep daily totals and use a temporary cache to avoid duplicates. Offline kits do not report activity.</div>
     <button data-fcl-stop type="button" style="background:transparent;border:1px solid currentColor;color:inherit;font:inherit;padding:5px 10px">Stop counting in this tab</button></details></div>
-    <script data-online-only data-tool="pendulum" src="../meter.js?v=f8089feb8a"></script></html>
+    <script data-online-only data-tool="pendulum" src="../meter.js?v=f8089feb8a"></script>
+    <script data-online-only>
+    (function(){
+      const vote=document.querySelector('[data-fcl-vote]'), box=document.querySelector('[data-custom]');
+      if(!vote||!box)return;
+      if(vote.disabled)box.open=true;
+      vote.addEventListener('click',function(){if(vote.disabled)box.open=true});
+    })();
+    </script></html>
