@@ -505,5 +505,84 @@ ui(screen);setInterval(()=>{if(toast&&performance.now()>toastUntil&&!playing&&!r
       if(vote.disabled)box.open=true;
       vote.addEventListener('click',function(){if(vote.disabled)box.open=true});
     })();
-    </script></body>
+    </script>
+<script data-online-only>
+if (new URLSearchParams(location.search).get('lesson') === 'jump') {
+ const floating = [key(0),key(2,'Tuck',50,170)];
+ const grounded = [key(0),key(1.25),key(2,'Tuck',50,170),key(2.75)];
+ const lesson=document.createElement('dialog');
+ lesson.id='jumpLesson';
+ lesson.setAttribute('aria-labelledby','jumpTitle');
+ lesson.setAttribute('data-online-only','');
+ lesson.innerHTML=`
+ <style>
+ #jumpLesson{width:94%;max-width:840px;padding:20px;background:#121727;border:1px solid #48536a;border-radius:8px}
+ #jumpLesson::backdrop{background:#080b14ed}
+ #jumpLesson h2{font-size:24px;line-height:1.2;margin-bottom:14px}
+ #jumpLesson .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ #jumpLesson figure{margin:0;min-width:0;font-weight:650}
+ #jumpLesson canvas{border-radius:6px;touch-action:pan-y}
+ #jumpLesson figcaption{padding:6px 0;font-size:15px}
+ #jumpLesson .pair figure:first-child{color:#ffb385}
+ #jumpLesson .pair figure:last-child{color:#bffa74}
+ #jumpLesson .transport,#jumpLesson .actions{display:flex;align-items:center;gap:10px}
+ #jumpLesson .transport{border-block:1px solid #39405a;padding-block:10px}
+ #jumpLesson input{width:0;flex:1;height:36px;accent-color:#bffa74;cursor:pointer}
+ #jumpLesson output{font-variant-numeric:tabular-nums}
+ #jumpLesson button{min-height:44px;padding:8px 14px;font-weight:650}
+ #jumpPlay{width:90px}
+ #jumpLoad{background:#bffa74;color:#101320;border-color:#bffa74}
+ #jumpLesson .actions{flex-wrap:wrap}
+ #jumpLesson p{color:#e4e9f7;font-size:16px;margin:16px 0}
+ @media(max-width:540px){#jumpLesson{padding:14px}#jumpLesson h2{font-size:21px}#jumpLesson .pair{gap:6px}#jumpLesson button{padding:8px 10px;font-size:15px}#jumpLesson .actions button{flex:1 1 auto}}
+ </style>
+ <h2 id="jumpTitle">Same jump. Why does only one land?</h2>
+ <div class="pair">
+ <figure><canvas width="640" height="480" aria-label="The figure stays in the air after the peak"></canvas><figcaption>Two poses · floats</figcaption></figure>
+ <figure><canvas width="640" height="480" aria-label="The figure jumps and returns to the ground"></canvas><figcaption>Four poses · lands</figcaption></figure>
+ </div>
+ <div class="transport"><button id="jumpPlay">Replay</button><input id="jumpTime" aria-label="Compare both jumps in seconds" type="range" min="0" max="3.25" value="2.75" step="0.01"><output for="jumpTime" id="jumpClock"></output></div>
+ <p>Both reach 170 px at 2 seconds. Add a standing pose at <b>1.25 s</b> and another at <b>2.75 s</b>, each with Lift set to zero. Now the feet leave the ground later and come back down.</p>
+ <div class="actions"><button id="jumpLoad">Edit the fixed jump</button><button id="jumpTry">Fix it yourself</button><button id="jumpSkip">Original example</button></div>`;
+ document.body.append(lesson);
+ const previews=[...lesson.querySelectorAll('canvas')].map(c=>c.getContext('2d'));
+ let raf=0;
+ function compare(seconds){
+   $('jumpClock').textContent=seconds.toFixed(2)+' s';
+   $('jumpTime').value=seconds;
+   previews.forEach((g,i)=>{
+     g.save();
+     g.scale(.75,.75);
+     g.translate(320/.75-640,-20);
+     game(g,seconds,i?grounded:floating,'One way');
+     g.restore();
+   });
+ }
+ function stopPreview(){
+   cancelAnimationFrame(raf);
+   raf=0;
+   $('jumpPlay').textContent='Replay';
+ }
+ $('jumpPlay').onclick=()=>{
+   if(raf){stopPreview();return}
+   const start=performance.now();
+   $('jumpPlay').textContent='Pause';
+   function step(now){
+     const time=clamp((now-start)/1000,0,3.25);
+     compare(time);
+     if(time<3.25) raf=requestAnimationFrame(step);else stopPreview();
+   }
+   raf=requestAnimationFrame(step);
+ };
+ $('jumpTime').oninput=e=>{stopPreview();compare(e.target.valueAsNumber)};
+ function openJump(poses){
+   keys=poses;mode='One way';jump(2);ui(screen);lesson.close();
+ }
+ $('jumpLoad').onclick=()=>openJump(grounded);
+ $('jumpTry').onclick=()=>openJump(floating);
+ $('jumpSkip').onclick=()=>lesson.close();
+ lesson.onclose=()=>{stopPreview();lesson.remove()};
+ compare(2.75);lesson.showModal();
+}
+</script></body>
 </html>
