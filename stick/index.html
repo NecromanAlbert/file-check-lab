@@ -507,7 +507,8 @@ ui(screen);setInterval(()=>{if(toast&&performance.now()>toastUntil&&!playing&&!r
     })();
     </script>
 <script data-online-only>
-if (new URLSearchParams(location.search).get('lesson') === 'jump') {
+const jumpSource=new URLSearchParams(location.search);
+if (jumpSource.get('lesson')==='jump' || jumpSource.get('via')==='RWEchCI11EA') {
  const floating = [key(0),key(2,'Tuck',50,170)];
  const grounded = [key(0),key(1.25),key(2,'Tuck',50,170),key(2.75)];
  const lesson=document.createElement('dialog');
