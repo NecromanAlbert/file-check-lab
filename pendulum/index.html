@@ -397,13 +397,22 @@ window.addEventListener('resize',update);
 window.drawFrame=n=>{st.play=false;st.clean=true;st.t=((n/30)%st.T+st.T)%st.T;update()};
 update();requestAnimationFrame(frame);
 </script><nav data-online-only style="text-align:center;padding:11px 15px;font:600 15px/1.65 system-ui"><a style="color:inherit" href="../">All File Check Lab tools</a> &nbsp; · &nbsp; <a style="color:inherit" href="./project.zip" download>Download project ZIP</a></nav><script data-online-only>(()=>{window.addEventListener('lab-edit',()=>{window.dispatchEvent(new CustomEvent('fcl',{detail:'edited'}));},{once:true});document.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest?.('a[download][href$=".zip"]')){window.dispatchEvent(new CustomEvent('fcl',{detail:'kit'}));}});document.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest?.('#saveLink[download][href]')){window.dispatchEvent(new CustomEvent('fcl',{detail:'retry'}));}});})();</script><div data-online-only style="margin:0 auto;padding:12px 14px 20px;max-width:720px;text-align:center;font:14px/1.55 system-ui;overflow-wrap:anywhere;box-sizing:border-box"><div style="margin:0 auto 10px">One-question poll · no purchase &nbsp; <button type="button" data-fcl-vote style="font:600 14px/1.5 system-ui;color:#153b37;background:#e1f7ed;border:1px solid #80bbaa;padding:6px 12px;border-radius:7px">I'd pay for a custom version</button></div>
-    <details data-custom style="margin:12px auto 16px;max-width:480px;text-align:left;background:#131f32;border:1px solid #354663;border-radius:12px;color:#ebf1ff">
-      <summary style="cursor:pointer;color:#6df1e1;font-size:16px;font-weight:650;padding:13px 15px">What would you change?</summary>
-      <div style="padding:0 15px 15px">
-        <p style="margin:0">Name one change and what you’d use it for.</p>
-        <p style="margin:7px 0;color:#c5d5e8">“I’d add a note as each ball crosses the center for a music lesson.”</p>
-        <a data-fcl-offer href="https://www.youtube.com/watch?v=a7tF3M7aXy4" target="_blank" rel="noopener noreferrer" style="display:inline-block;font-weight:650;padding:11px 0;color:#6df1e1">Comment on the YouTube tutorial ↗</a>
-        <div style="color:#bbc9db;font-size:13px">Optional and public. Leave out personal details and links. Nothing is posted for you.</div>
+    <details data-custom data-online-only id="customWave" style="margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid #354663;color:#ebf1ff">
+      <summary style="cursor:pointer;color:#6df1e1;font-size:16px;font-weight:650;padding:10px 0">Need a custom animation? Draft a quote request</summary>
+      <div style="max-width:620px">
+        <label for="waveUse">Custom version</label>
+        <select id="waveUse" style="margin:5px 0;width:100%;font-size:16px">
+          <option value="a classroom video with each ball’s period labeled">Classroom · Label each period</option>
+          <option value="a vertical 9:16 video with all 12 balls in frame">Shorts · Vertical framing</option>
+          <option value="an event backdrop in my own colors">Event · Custom colors</option>
+        </select>
+        <p id="waveDraft" style="margin:10px 0;color:#fff;user-select:all"></p>
+        <div style="display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap">
+          <button type="button" id="waveCopy">Copy draft</button>
+          <a data-fcl-offer href="https://www.youtube.com/watch?v=a7tF3M7aXy4" target="_blank" rel="noopener noreferrer" style="font-weight:650;padding:10px 0">Open tutorial comments ↗</a>
+        </div>
+        <div id="copyStatus" role="status" style="color:#ffd965"></div>
+        <p style="color:#bbc9db;font-size:14px">Preview and export are free. Custom work needs a separate quote. YouTube comments are public. Leave out personal details. Nothing is posted automatically.</p>
       </div>
     </details>
     <details><summary style="cursor:pointer">Files stay on this device · Usage counts &amp; opt-out</summary>
@@ -414,7 +423,33 @@ update();requestAnimationFrame(frame);
     (function(){
       const vote=document.querySelector('[data-fcl-vote]'), box=document.querySelector('[data-custom]');
       if(!vote||!box)return;
+      document.querySelector('footer').prepend(box);
+      const use=el('waveUse'), draft=el('waveDraft'), status=el('copyStatus');
+      function refreshDraft(){
+        const motion=el('model').selectedOptions[0].text, path=el('path').selectedOptions[0].text;
+        const request='Could you quote '+use.value+'? My setup is '+st.T+' seconds, '+motion+', '+path+', '+viewNames[st.cam]+' view, '+st.base+' base trips.';
+        if(draft.textContent===request)return;
+        draft.textContent=request;
+        status.textContent='';
+      }
+      box.ontoggle=()=>{if(box.open)refreshDraft()};
+      document.addEventListener('click',()=>{if(box.open)refreshDraft()});
+      document.addEventListener('change',()=>{if(box.open)refreshDraft()});
+      window.addEventListener('keydown',()=>{if(box.open)refreshDraft()});
+      el('waveCopy').onclick=async()=>{
+        refreshDraft();
+        const text=draft.textContent;
+        try{
+          await navigator.clipboard.writeText(text);
+          if(draft.textContent===text)status.textContent='Copied. Review before posting.';
+        }catch{
+          window.getSelection().selectAllChildren(draft);
+          status.textContent='Draft selected. Use your device’s Copy command.';
+        }
+      };
       if(vote.disabled)box.open=true;
-      vote.addEventListener('click',function(){if(vote.disabled)box.open=true});
+      vote.addEventListener('click',function(){
+        if(vote.disabled){box.open=true;box.scrollIntoView({block:'nearest'})}
+      });
     })();
     </script></html>
